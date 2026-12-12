@@ -9,3 +9,5 @@ Course requirement (10% of the grade in both courses). Add a row every time an A
 | 2026-12-12 | [name] | Claude | Drafted web architecture and these docs | Reviewed API contract with team |
 | 2026-12-12 | [name] | Claude Code + Figma MCP | Implemented the web app and API (phases 1–5) with a placeholder model | [fill] |
 | 2026-12-12 | [name] | Claude Code | Wrote the README and .gitignore | [fill] |
+| 2026-12-12 | [name] | Claude Code | Connected the vc_fix_run checkpoints as a temporary model: rebuilt the missing model code from the weights, added ready-made TTS and vocoder | [fill] |
+| 2026-12-12 | [name] | Claude Code | Moved model code and weights into one `models/` folder | [fill] |

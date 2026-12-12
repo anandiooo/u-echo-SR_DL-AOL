@@ -1,11 +1,17 @@
 """Limits and paths. Limits come from docs/PRODUCT.md."""
 
 import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent
+sys.path.append(str(ROOT.parent))  # lets the API import the models/ folder next to it
 TMP_DIR = ROOT / "tmp"
 DATA_DIR = ROOT / "data"
+
+# In Git Bash on Windows, conda points this at a file that does not exist, which breaks HTTPS.
+if not os.path.exists(os.environ.get("SSL_CERT_FILE", "")):
+    os.environ.pop("SSL_CERT_FILE", None)
 
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
 

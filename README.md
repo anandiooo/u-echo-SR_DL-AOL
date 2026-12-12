@@ -7,20 +7,20 @@ It is the final project for BINUS **Deep Learning** (COMP6826001) and **Speech R
 
 **Why:** audio can't be edited like text. A lecturer who changes one number on a slide has to record the whole segment again. With echo, they only retype the sentence. See the [product brief](docs/PRODUCT.md).
 
-> **Status:** the web app and API work, but the trained model is not connected yet. Until it is, echo plays a hum at roughly the speaker's pitch instead of speech, and shows no scores.
+> **Status:** echo runs a temporary voice model until the final one is ready. It speaks your text, but only partly sounds like you, and its scores are not our final results. The Baseline, Exp 1, Exp 2 and XTTS options only play a hum for now. See [model integration](docs/MODEL_INTEGRATION.md).
 
 ## Features
 
 - Record in the browser, or upload a WAV, MP3 or M4A file (up to 10 MB)
 - Checks the recording's length and background noise before using it
-- Choose between models: Baseline, Exp 1, Exp 2 and XTTS (reference)
+- Choose between models: a temporary one now; Baseline, Exp 1, Exp 2 and XTTS (reference) later
 - Shows real progress for each stage, with a cancel button
 - Play, download and rate the result, compare models, or add noise to test robustness
 - Logs each run's metrics and rating to a CSV file for analysis
 
 ## Getting started
 
-You need [Python](https://www.python.org/) 3.13, [Node.js](https://nodejs.org/) 22.12 or newer, and Git. FFmpeg is not needed. The commands below are for Windows PowerShell.
+You need [Miniconda](https://docs.conda.io/) or Anaconda, [Node.js](https://nodejs.org/) 22.12 or newer, and Git. FFmpeg is not needed. The commands below are for Windows PowerShell.
 
 ```powershell
 git clone https://github.com/anandiooo/u-echo-SR_DL-AOL.git
@@ -30,20 +30,23 @@ cd u-echo-SR_DL-AOL
 **Install (once)**
 
 ```powershell
-cd api
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-cd ..\web
+conda create -n echo-env python=3.12
+conda activate echo-env
+pip install -r api\requirements.txt
+cd web
 npm install
 cd ..
 ```
+
+Ask the team for `temp-vc.pt` and put it in `models/temp/`. It is not in git. The first generation downloads a few ready-made models, so it needs internet and takes longer.
 
 **Run (two terminals, both starting in the project folder)**
 
 ```powershell
 # Terminal 1: API
+conda activate echo-env
 cd api
-.venv\Scripts\python -m uvicorn main:app --reload
+python -m uvicorn main:app --reload
 ```
 
 ```powershell
@@ -53,8 +56,6 @@ npm run dev
 ```
 
 Open http://localhost:5173 and allow the microphone. The API has interactive docs at http://localhost:8000/docs.
-
-On macOS or Linux, use `.venv/bin/python` instead of `.venv\Scripts\python`.
 
 ## How it works
 
@@ -69,14 +70,15 @@ Browser (React)  ──▶  FastAPI  ──▶  job queue  ──▶  voice mode
 
 Generation runs as a background job, one at a time, because the target GPU has 8 GB of memory. The web app checks the job's status about once a second.
 
-**Built with:** React, TypeScript, Vite and Tailwind CSS (web); FastAPI, NumPy, PyAV and SQLite (API). The trained model will use PyTorch.
+**Built with:** React, TypeScript, Vite and Tailwind CSS (web); FastAPI, NumPy, PyAV and SQLite (API). The voice model uses PyTorch.
 
 ## Project structure
 
 ```
-api/    FastAPI server, job queue, audio pipeline and model registry
-web/    React app: pages, components and design tokens
-docs/   Product brief, architecture, design system and guides
+api/      FastAPI server, job queue and audio pipeline
+models/   Voice models: code, weights and the list the app offers
+web/      React app: pages, components and design tokens
+docs/     Product brief, architecture, design system and guides
 ```
 
 ## Results
@@ -109,8 +111,8 @@ npm run build    # type check and production build
 ```
 
 ```powershell
-cd api
-.venv\Scripts\python -m ruff check .
+conda activate echo-env
+python -m ruff check .
 ```
 
 Commit messages start with a type: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:` or `test:`.

@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 import numpy as np
 
 import audio
-import registry
 import storage
+from models import registry
 
 STAGES = ["listening", "fingerprint", "writing", "sound"]
 # Where each stage starts on the 0-1 progress bar. Writing takes most of the time.
@@ -22,6 +22,8 @@ class Voice:
     created: float = field(default_factory=time.monotonic)
     # (model id, noise level) -> embedding. Kept after the recording is deleted.
     embeddings: dict[tuple[str, int], np.ndarray] = field(default_factory=dict)
+    # model id -> voiceprint of the clean recording, for SECS
+    voiceprints: dict[str, np.ndarray] = field(default_factory=dict)
 
     def can_run(self, model_id: str, noise: int) -> bool:
         return (model_id, noise) in self.embeddings or storage.sample_path(self.id).exists()
@@ -57,8 +59,9 @@ def run(
 
     enter("fingerprint")
     if sample is not None:
-        # The clean embedding is always needed: SECS compares against it.
         voice.embeddings[model_id, 0] = model.embed(sample)
+        if not model.is_stub:
+            voice.voiceprints[model_id] = model.voiceprint(sample)
         if noise:
             voice.embeddings[model_id, noise] = model.embed(audio.add_noise(sample, noise))
 
@@ -79,7 +82,7 @@ def run(
     secs = rtf = None
     if not model.is_stub:  # a placeholder must never produce scores
         # Compare with the clean voice, also when noise was added to the sample.
-        secs = _cosine(voice.embeddings[model_id, 0], model.embed(wav))
+        secs = _cosine(voice.voiceprints[model_id], model.voiceprint(wav))
         rtf = generated / (wav.size / model.sample_rate)
     return Metrics(secs, rtf, time.perf_counter() - started)
 

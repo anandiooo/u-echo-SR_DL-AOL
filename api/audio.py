@@ -55,7 +55,7 @@ def add_noise(wav: np.ndarray, snr_db: int) -> np.ndarray:
     """Mix in white noise at the given signal-to-noise ratio. Seeded, so tests repeat."""
     noise = np.random.default_rng(0).standard_normal(wav.size).astype(np.float32)
     power = float(np.mean(wav**2)) / 10 ** (snr_db / 10)
-    return wav + noise * np.sqrt(power)
+    return (wav + noise * np.sqrt(power)).astype(np.float32)
 
 
 def write_wav(path, wav: np.ndarray, sample_rate: int) -> None:

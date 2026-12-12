@@ -5,5 +5,11 @@ numpy>=2.0
 av>=14.0  # decodes WebM, MP3, M4A and WAV; bundles FFmpeg, so no separate install
 ruff>=0.6
 
-# Needed once the trained model is connected:
-# torch, torchaudio (CUDA build, see docs/MODEL_INTEGRATION.md)
+# Voice model (GPU build of PyTorch, for NVIDIA cards)
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+torchaudio==2.11.0+cu128
+transformers>=5.0
+librosa>=0.10
+kokoro>=0.9  # only for models/temp
+speechbrain>=1.0

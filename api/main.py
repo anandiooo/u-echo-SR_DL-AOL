@@ -14,9 +14,9 @@ from pydantic import BaseModel
 import audio
 import config
 import errors
-import registry
 import storage
 from jobs import JobQueue
+from models import registry
 from pipeline import Voice
 
 ENROLL_RATE = 22050

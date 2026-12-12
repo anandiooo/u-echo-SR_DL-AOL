@@ -36,7 +36,7 @@ Error responses: `{error: {code, message, action}}` with codes `too_noisy`, `too
 1. `listening` — load + resample sample
 2. `fingerprint` — speaker encoder → embedding
 3. `writing` — generator → mel-spectrogram
-4. `sound` — vocoder → wav, then metrics (SECS via embedding cosine similarity, RTF)
+4. `sound` — vocoder → wav, then metrics (SECS via cosine similarity of voiceprints from a separate speaker model, RTF)
 
 ## Folder layout
 ```
@@ -49,10 +49,14 @@ api/
   main.py            FastAPI app + routes
   jobs.py            queue + worker
   pipeline.py        stages + metrics
-  registry.py        models/checkpoints
   storage.py         tmp audio, SQLite, CSV log
-models/              training code (vcgan/)
-checkpoints/
+models/              voice models: code and weights (weights are not in git)
+  registry.py        list of models the app offers
+  base.py            what every model must provide
+  placeholder.py     hum, for models that are not ready
+  temp/              temporary model and temp-vc.pt
+  pretrained/        ready-made models, downloaded on first use
+  archive/           original training output (vc_fix_run)
 docs/
 ```
 

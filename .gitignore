@@ -21,6 +21,7 @@ __pycache__/
 .ipynb_checkpoints/
 .coverage
 htmlcov/
+.mypy_cache/
 
 # Voice recordings, generated audio and job logs: never commit these
 api/tmp/
@@ -31,14 +32,24 @@ api/data/
 *.webm
 *.flac
 *.ogg
+*.sqlite3
 
 # Model weights, datasets and training output (too large for git)
 checkpoints/
+/models/pretrained/
+/models/archive/
+*.zip
+*.rar
+*.7z
+*.tar.gz
 *.pt
 *.pth
 *.ckpt
 *.safetensors
 *.onnx
+*.bin
+*.h5
+*.pkl
 /data/
 /datasets/
 /models/**/data/

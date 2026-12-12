@@ -1,5 +1,7 @@
 line-length = 100
 target-version = "py311"
+src = [".", "api"]
+extend-exclude = ["models/pretrained", "models/archive"]
 
 [lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC"]

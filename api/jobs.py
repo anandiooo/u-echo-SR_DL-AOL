@@ -10,8 +10,8 @@ from datetime import UTC, datetime
 import config
 import errors
 import pipeline
-import registry
 import storage
+from models import registry
 
 log = logging.getLogger("echo")
 
@@ -53,6 +53,7 @@ class Job:
     def view(self) -> dict:
         stages = list(self.stages)
         ends = [start for _, start in stages[1:]] + [self.ended or time.perf_counter()]
+        ends = ends[: len(stages)]  # no stages yet while the model loads
         return {
             "status": self.status,
             "model": self.model,

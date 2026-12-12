@@ -22,7 +22,7 @@ Read these before writing code:
 - Frontend: React + Vite + TypeScript + Tailwind (`web/`)
 - Backend: FastAPI + PyTorch (`api/`)
 - Storage: local `tmp/` for audio, SQLite + CSV log for jobs/metrics
-- Training code: `models/` (existing `vcgan/`)
+- Voice models: `models/` (code and weights; `models/registry.py` lists what the app offers)
 
 ## Figma
 Source of truth for UI: Figma file `Voice Cloner - Design Test`
@@ -34,8 +34,8 @@ When implementing a screen, read the specific frame via the Figma MCP (`get_desi
 
 ## Commands
 - Frontend: `cd web && npm install && npm run dev`
-- Backend: `cd api && python -m venv .venv && .venv/Scripts/activate && pip install -r requirements.txt && uvicorn main:app --reload`
-- Lint/format: `ruff check api` · `npm run lint` (web)
+- Backend: `conda activate echo-env && cd api && pip install -r requirements.txt && python -m uvicorn main:app --reload` (conda env `echo-env`, Python 3.12; never create a `.venv`)
+- Lint/format: `ruff check .` · `npm run lint` (web)
 
 ## Working style
 - Build bottom-up: tokens → components → pages → API wiring.

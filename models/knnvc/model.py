@@ -1,4 +1,4 @@
-"""TEMPORARY default: kNN-VC, a ready-made voice converter. Not trained by the team.
+"""Comparison: kNN-VC, a ready-made voice converter. Not trained by the team.
 
 text -> Kokoro (ready-made TTS) -> kNN-VC -> audio
 

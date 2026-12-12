@@ -9,7 +9,7 @@ What the course brief asks for, and where we stand. Checked on 2026-12-12 agains
 | 4. Real-world problem | Done | §01 | |
 | 5. Dataset | Partly | §02 | LibriTTS subset, hours, speakers, distribution, quality check |
 | 5. Data preparation | Partly | §02 | Clean-up, missing files, train/val/test split |
-| 6–7. Model and settings | Partly | §03 | Optimizer, why the settings were chosen. The training code is not in this repo |
+| 6–7. Model and settings | Partly | §03 | Loss weights of the final model, why the settings were chosen. The training code is not in this repo |
 | 8. Pretrained models explained | Done | §03 | |
 | 9–10. Baseline and at least 2 experiments | **Missing** | §04 | Only stages 1 and 2 of one run exist. Train the baseline, Exp 1 and Exp 2 |
 | 11. Fitting metrics | Done | §04 | |
@@ -19,7 +19,7 @@ What the course brief asks for, and where we stand. Checked on 2026-12-12 agains
 | 15. Robustness | **Missing** | §06 | Run the five conditions in the table |
 | 15. Computing cost | Partly | §06 | Time per sentence, RTF and peak GPU memory |
 | 15. Scalability, limits, suitability | Done | §06 | Update after the final model |
-| 16. App runs **our trained model** | Partly | §07 | Our model is in the list, but the default is kNN-VC, which we did not train |
+| 16. App runs **our trained model** | Partly | §07 | Our model is in the list, but the default is Qwen3-TTS, which we did not train |
 | 17. User testing | **Missing** | §06 | Test with real users, or get the lecturer's approval for another method |
 | 18. Technical report | **Missing** | — | Ten chapters, see brief section 18 |
 | 19–22. AI usage log and reflection | Partly | §08, `AI_USAGE_LOG.md` | Names, how each output was checked, mistakes found, own decisions |

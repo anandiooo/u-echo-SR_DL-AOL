@@ -14,10 +14,10 @@ class VoiceModel(Protocol):
     sample_rate: int
     is_stub: bool
 
-    def embed(self, wav: np.ndarray) -> np.ndarray:
-        """Speaker encoder: audio to a 1-D voice embedding."""
+    def embed(self, wav: np.ndarray) -> Any:
+        """Speaker encoder: audio to a voice embedding, usually 1-D."""
 
-    def generate_mel(self, text: str, embedding: np.ndarray, progress: Progress) -> Any:
+    def generate_mel(self, text: str, embedding: Any, progress: Progress) -> Any:
         """Generator: text to mel-spectrogram.
 
         Call progress(0..1) often. It also raises when the user cancels.

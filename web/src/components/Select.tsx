@@ -2,7 +2,7 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import check from '../assets/icon-check-success.svg';
 
 interface SelectProps {
-  /** Shown before the chosen value, as in "Model: kNN-VC". */
+  /** Shown before the chosen value, as in "Model: Qwen3-TTS". */
   label: string;
   options: { value: string; label: string }[];
   value: string;

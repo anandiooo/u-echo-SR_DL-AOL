@@ -3,6 +3,7 @@
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 
@@ -21,7 +22,7 @@ class Voice:
     duration_s: float
     created: float = field(default_factory=time.monotonic)
     # (model id, noise level) -> embedding. Kept after the recording is deleted.
-    embeddings: dict[tuple[str, int], np.ndarray] = field(default_factory=dict)
+    embeddings: dict[tuple[str, int], Any] = field(default_factory=dict)
     # model id -> voiceprint of the clean recording, for SECS
     voiceprints: dict[str, np.ndarray] = field(default_factory=dict)
 

@@ -115,12 +115,13 @@ async def rate_job(job_id: str, body: RatingRequest) -> dict:
 
 @app.get("/audio/{job_id}")
 async def get_audio(job_id: str, download: bool = False) -> FileResponse:
-    if queue.get(job_id).status != "done":
+    job = queue.get(job_id)
+    if job.status != "done":
         raise errors.job_not_found()
     return FileResponse(
         storage.result_path(job_id),
         media_type="audio/wav",
-        filename="echo-ai-generated.wav" if download else None,
+        filename=job.filename if download else None,
     )
 
 

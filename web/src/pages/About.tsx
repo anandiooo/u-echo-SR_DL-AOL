@@ -28,7 +28,6 @@ interface Experiments {
     | 'seed'
     | 'params_generator_m'
     | 'params_discriminator_m'
-    | 'params_encoder_m'
     | 'why_settings',
     Value
   >;
@@ -294,7 +293,7 @@ export default function About() {
           <FlowRow
             blocks={[
               ['Your recording', '30 s – 1 min', 'plain'],
-              ['Voice encoder', 'from our training run', 'ours'],
+              ['ECAPA', 'listens to the voice', 'frozen'],
               ['Voice embedding', fill(model.embedding_dim, ' numbers'), 'data'],
             ]}
           />
@@ -302,7 +301,7 @@ export default function About() {
             blocks={[
               ['Text', 'English', 'plain'],
               ['Kokoro', 'says the text', 'frozen'],
-              ['HuBERT + pitch', 'what is said', 'frozen'],
+              ['XLS-R + pitch', 'what is said', 'frozen'],
               ['Our generator', 'adds your voice', 'ours'],
               ['Spectrogram', fill(model.mel_bins, ' bands'), 'data'],
               ['HiFi-GAN', 'makes sound', 'frozen'],
@@ -321,11 +320,6 @@ export default function About() {
                 fill(model.params_generator_m, ' M'),
               ],
               [
-                'Voice encoder',
-                'Convolution blocks, then attention that picks the useful moments. SiLU activation',
-                fill(model.params_encoder_m, ' M'),
-              ],
-              [
                 'Discriminator',
                 'Training only. Tells real spectrograms from generated ones, to avoid blurry sound',
                 fill(model.params_discriminator_m, ' M'),
@@ -335,7 +329,7 @@ export default function About() {
         </Disclosure>
         <Disclosure
           title="Training settings"
-          note="Loss, optimizer, learning rate, batch size, epochs"
+          note="Loss, optimizer, learning rate, batch size, length"
         >
           <DataTable
             caption="Training settings"
@@ -344,12 +338,12 @@ export default function About() {
               ['Framework', fill(model.framework)],
               [
                 'Loss (weight)',
-                'Mel (10), cepstral (5), voice (3, stage 2 only), change over time (2), feature matching (2), contour (1.5), frequency band (1), voiced or not (0.5), adversarial (0.125)',
+                '[fill]. The earlier run used: mel (10), cepstral (5), voice (3, stage 2 only), change over time (2), feature matching (2), contour (1.5), frequency band (1), voiced or not (0.5), adversarial (0.125)',
               ],
               ['Optimizer', fill(model.optimizer)],
               ['Learning rate', fill(model.learning_rate)],
               ['Batch size', fill(model.batch_size)],
-              ['Epochs', fill(model.epochs)],
+              ['Training length', fill(model.epochs)],
               ['Random seed', fill(model.seed)],
               ['Why these settings', fill(model.why_settings)],
             ])}
@@ -370,9 +364,9 @@ export default function About() {
                 'Its rhythm and accent stay in the result',
               ],
               [
-                'HuBERT base',
-                'To predict hidden parts of speech, from 960 h of LibriSpeech',
-                'Layer 9 captures what is said',
+                'XLS-R 300M',
+                'To predict hidden parts of speech, from many languages',
+                'Layer 15 captures what is said',
                 'Can keep some of the first voice',
               ],
               [
@@ -384,13 +378,31 @@ export default function About() {
               [
                 'ECAPA-TDNN',
                 'To recognize speakers, from VoxCeleb',
-                'Scores how alike two voices are',
+                'Turns your recording into 192 numbers for our generator',
+                'Keeps who is speaking, not how they say it',
+              ],
+              [
+                'ResNet speaker model',
+                'To recognize speakers, from VoxCeleb',
+                'Scores how alike two voices are. Not used in training, so it is a fair judge',
                 'A score, not a human opinion',
+              ],
+              [
+                'Qwen3-TTS 0.6B',
+                'To read text aloud in the voice of a short recording',
+                'The app’s default for now',
+                'Not trained by us, and slower than kNN-VC',
+              ],
+              [
+                'Whisper base.en',
+                'To write down English speech',
+                'Tells Qwen3-TTS what you said in your recording',
+                'Can mishear a word',
               ],
               [
                 'kNN-VC',
                 'WavLM learned to predict hidden parts of speech. kNN-VC swaps its features for the closest ones in your recording',
-                'Our comparison, and the app’s default for now',
+                'Our comparison',
                 'Not trained by us, and weaker with little speech',
               ],
             ])}
@@ -409,7 +421,7 @@ export default function About() {
               r.change,
               fill(r.secs),
               fill(r.val_mcd, ' dB'),
-              Number(r.val_loss).toFixed(3),
+              r.val_loss === null ? '[fill]' : Number(r.val_loss).toFixed(3),
               fill(r.train_min, ' min'),
             ]),
             ...data.experiments.map((e) =>
@@ -429,18 +441,22 @@ export default function About() {
       </Section>
 
       <Section number="05" chip="Analysis" title="What we found">
-        <Card tint="highlight" title="Our model fooled its own judge">
+        <Card tint="highlight" title="Our model does not copy the voice yet">
           <p className="max-w-intro">
-            The voice encoder used in training scores the result 0.98 out of 1. A separate model
-            gives 0.35, almost the same as the 0.34 for the voice we started from. So it does not
-            really copy the voice yet, and we only trust the separate score.
+            Our final model scores 0.26 for the target voice and 0.33 for the voice we started from.
+            Two real clips of one person score 0.64. Our earlier run scored 0.98 with the encoder it
+            was trained with, but only 0.35 here, so we only trust a separate judge.
           </p>
         </Card>
         <DataTable
-          caption="Our model compared with a ready-made one, scored by ECAPA on 15 test pairs"
+          caption="Our model compared with a ready-made one, scored by a separate speaker model on 15 test pairs"
           columns={['Audio', 'Like the target ↑', 'Like the original ↓', 'Closer to target']}
           rows={rows(data.judge.map((j) => [j.audio, j.target, j.source, j.closer]))}
         />
+        <p>
+          The charts and findings below are from our earlier run, stages 1 and 2. Training logs of
+          the final model: [fill]
+        </p>
         <Grid cols={2}>
           {data.curves.series.slice(0, 2).map((c) => (
             <Curve key={c.name} {...c} />
@@ -459,7 +475,7 @@ export default function About() {
           <Card title="Trade-off">
             <p>
               kNN-VC copies voices better, but needs WavLM, a far larger model. Ours has only
-              3.3&nbsp;M parameters.
+              2&nbsp;M parameters.
             </p>
           </Card>
         </Grid>
@@ -480,7 +496,7 @@ export default function About() {
         </Disclosure>
         <Disclosure
           title="Error analysis"
-          note="Failures group by voice: two of the six target speakers failed every time"
+          note="Earlier run. Failures group by voice: two of the six target speakers failed every time"
         >
           <DataTable
             caption="Error analysis by target speaker"
@@ -511,7 +527,8 @@ export default function About() {
         <Card tint="highlight" title="Not with our own model yet">
           <p className="max-w-intro">
             The app works from start to finish, but our model does not sound enough like the user.
-            For now the app uses kNN-VC by default, and you can pick our model from the list.
+            For now the app uses Qwen3-TTS, a ready-made model, by default. You can pick our model
+            from the list.
           </p>
         </Card>
         <Grid cols={4}>
@@ -642,12 +659,12 @@ export default function About() {
             <p>Good training scores did not mean a good voice copy. Always use a separate judge.</p>
           </Card>
           <Card title="Best so far">
-            <p>kNN-VC, which is ready-made. Our own best model after the next runs: [fill]</p>
+            <p>Qwen3-TTS, which is ready-made. Our own best model after the next runs: [fill]</p>
           </Card>
           <Card title="Next">
             <p>
-              Use a stronger voice encoder, finish the experiments, and test with noise and real
-              lecturers.
+              Make the generator follow the voice more closely, finish the experiments, and test
+              with noise and real lecturers.
             </p>
           </Card>
         </Grid>

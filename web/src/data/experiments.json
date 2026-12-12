@@ -1,5 +1,5 @@
 {
-  "_note": "Every value comes from a real run. Leave null until you have it; the page then shows [fill]. model, runs, curves and errors come from models/archive/vc_fix_run (checkpoints, history.json, report.csv); judge comes from docs/MODEL_INTEGRATION.md.",
+  "_note": "Every value comes from a real run. Leave null until you have it; the page then shows [fill]. model comes from models/ours/final.pt. The stage 1 and 2 runs, curves and errors come from models/archive/vc_fix_run (checkpoints, history.json, report.csv); judge and the final SECS come from docs/MODEL_INTEGRATION.md.",
   "dataset": {
     "name": "LibriTTS",
     "hours": null,
@@ -22,17 +22,16 @@
     }
   },
   "model": {
-    "embedding_dim": 512,
+    "embedding_dim": 192,
     "mel_bins": 80,
     "framework": "PyTorch",
-    "optimizer": null,
-    "learning_rate": "0.0004 generator, 0.0002 discriminator",
+    "optimizer": "AdamW",
+    "learning_rate": "0.0004 generator, 0.0002 discriminator, both down to 0.00002",
     "batch_size": 32,
-    "epochs": "40 (stage 1) + 20 (stage 2), up to 500 steps each",
+    "epochs": "30,000 steps, with 2-second pieces",
     "seed": 42,
-    "params_generator_m": 2.03,
-    "params_discriminator_m": 0.77,
-    "params_encoder_m": 1.27,
+    "params_generator_m": "2.00",
+    "params_discriminator_m": 0.76,
     "why_settings": null
   },
   "experiments": [
@@ -77,7 +76,7 @@
     "seconds_per_sentence": null,
     "rtf": null,
     "peak_vram_gb": null,
-    "model_size_mb": 13.2,
+    "model_size_mb": 8.0,
     "robustness": [
       {
         "condition": "Clean, 30 s",
@@ -161,6 +160,14 @@
       "val_loss": 0.55,
       "secs": 0.35,
       "train_min": 31
+    },
+    {
+      "run": "Final model",
+      "change": "New run: XLS-R for what is said, ready-made ECAPA as the voice encoder",
+      "val_mcd": null,
+      "val_loss": null,
+      "secs": 0.26,
+      "train_min": null
     }
   ],
   "curves": {
@@ -214,15 +221,21 @@
   },
   "judge": [
     {
-      "audio": "Our model, stage 2",
-      "target": 0.35,
-      "source": 0.34,
+      "audio": "Our final model",
+      "target": 0.26,
+      "source": 0.33,
       "closer": "7 of 15"
     },
     {
+      "audio": "Our earlier run, stage 2",
+      "target": 0.35,
+      "source": 0.29,
+      "closer": "8 of 15"
+    },
+    {
       "audio": "kNN-VC (ready-made, not ours)",
-      "target": "0.60",
-      "source": 0.22,
+      "target": 0.61,
+      "source": 0.17,
       "closer": "15 of 15"
     },
     {

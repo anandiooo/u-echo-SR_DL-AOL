@@ -7,6 +7,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+import audio
 import config
 import errors
 import pipeline
@@ -32,6 +33,7 @@ class Job:
     progress: float = 0.0
     stages: list[tuple[str, float]] = field(default_factory=list)  # (name, start time)
     ended: float | None = None
+    made_at: datetime | None = None  # local time; the same moment is in the file and the CSV
     metrics: pipeline.Metrics | None = None
     error: errors.ApiError | None = None
     cancel_requested: bool = False
@@ -39,6 +41,41 @@ class Job:
     @property
     def active(self) -> bool:
         return self.status in ("queued", "running")
+
+    @property
+    def model_name(self) -> str:
+        """Marked, so placeholder runs can never be mistaken for results."""
+        return f"placeholder:{self.model}" if self.is_stub else self.model
+
+    @property
+    def filename(self) -> str:
+        """Like echo-ai-voice_qwen3tts_2026-12-12_221530.wav: lowercase, no spaces."""
+        parts = ["echo-ai-voice", self.model_name.replace(":", "-")]
+        if self.noise:
+            parts.append(f"noise{self.noise}db")
+        parts.append(f"{self.made_at:%Y-%m-%d_%H%M%S}")
+        return "_".join(parts) + ".wav"
+
+    def wav_info(self) -> dict[str, str]:
+        """Details saved inside the WAV. Not the typed text, which we never keep."""
+        entry = registry.ENTRIES[self.model]
+        model = "placeholder hum, not a voice model" if self.is_stub else entry.checkpoint
+        details = {
+            "Model": f"{model} [{self.model_name}]",
+            "Voice sample": f"{self.voice.duration_s:.1f} s",
+            "Noise added": f"{self.noise} dB SNR" if self.noise else "none",
+        }
+        if not self.is_stub:
+            details["Voice match (SECS)"] = f"{self.metrics.secs:.2f}"
+            details["Real-time factor"] = f"{self.metrics.rtf:.2f}"
+        details["Made"] = self.made_at.isoformat(timespec="seconds")
+        return {
+            "INAM": "AI-generated voice",
+            "IART": f"echo, {'placeholder' if self.is_stub else entry.label}",
+            "ICRD": f"{self.made_at:%Y-%m-%d}",
+            "ISFT": "echo",
+            "ICMT": "AI-generated audio. " + "; ".join(f"{k}: {v}" for k, v in details.items()),
+        }
 
     # Called from the worker thread. Raising here is how a running job gets cancelled.
     def on_progress(self, value: float) -> None:
@@ -117,7 +154,7 @@ class JobQueue:
     async def _run(self, job: Job) -> None:
         job.status = "running"
         try:
-            job.metrics = await asyncio.to_thread(self._generate, job)
+            await asyncio.to_thread(self._generate, job)
             if job.cancel_requested:
                 raise Cancelled
             await asyncio.to_thread(storage.save_job, job.id, self._row(job))
@@ -133,11 +170,13 @@ class JobQueue:
             self._finish(job, "error")
 
     @staticmethod
-    def _generate(job: Job) -> pipeline.Metrics:
+    def _generate(job: Job) -> None:
         job.is_stub = registry.get(job.model).is_stub
-        return pipeline.run(
+        job.metrics = pipeline.run(
             job.id, job.voice, job.text, job.model, job.noise, job.on_stage, job.on_progress
         )
+        job.made_at = datetime.now().astimezone()
+        audio.add_info(storage.result_path(job.id), job.wav_info())
 
     def _finish(self, job: Job, status: str) -> None:
         job.ended = time.perf_counter()
@@ -150,9 +189,8 @@ class JobQueue:
     @staticmethod
     def _row(job: Job) -> dict:
         return {
-            "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
-            # Marked, so placeholder runs can never be mistaken for results.
-            "model": f"placeholder:{job.model}" if job.is_stub else job.model,
+            "timestamp": job.made_at.astimezone(UTC).isoformat(timespec="seconds"),
+            "model": job.model_name,
             "sample_duration_s": round(job.voice.duration_s, 2),
             "noise_db": job.noise or None,
             **vars(job.metrics),

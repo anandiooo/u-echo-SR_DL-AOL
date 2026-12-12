@@ -37,11 +37,12 @@ export function SegmentedControl<T extends string>({
           aria-pressed={o.value === value}
           tabIndex={o.value === value ? 0 : -1}
           onClick={() => onChange(o.value)}
-          className={`type-label-sm rounded-full px-16 py-8 ${
+          className={`type-label-sm flex items-center justify-center rounded-full px-16 py-8 text-center ${
             o.value === value ? 'text-primary' : 'text-on-dark'
           }`}
         >
-          {o.label}
+          {/* Onest sits about 1px high at this size, as in Button. */}
+          <span className="button-label-small">{o.label}</span>
         </button>
       ))}
       {/* The highlight slides to the chosen option. Last, so children[i] is still option i. */}

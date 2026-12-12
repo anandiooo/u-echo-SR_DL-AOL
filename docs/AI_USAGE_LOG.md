@@ -30,3 +30,8 @@ Course requirement (10% of the grade in both courses). Add a row every time an A
 | 2026-12-12 | [name] | Claude Code | Centred the section labels at normal screen scales and matched the number size to the label | [fill] |
 | 2026-12-12 | [name] | Claude Code | Larger chip text (14px) so it centres without a workaround; "Learn more" link at the end of the hero text | [fill] |
 | 2026-12-12 | [name] | Claude Code | Final consistency check of every page: outlined buttons vs flat labels, same section headings, text width, card grids and tables on small screens | [fill] |
+| 2026-12-12 | [name] | Claude Code | Made ready-made Qwen3-TTS 0.6B Base the default model: compared it with kNN-VC on held-out clips, made it about 10 times faster, updated the docs and About page | [fill] |
+| 2026-12-12 | [name] | Claude Code | Vertically centred the labels in the Original / AI voice toggle | [fill] |
+| 2026-12-12 | [name] | Claude Code | Downloaded WAV files: consistent file names, and model, scores and date saved inside the file | [fill] |
+| 2026-12-12 | [name] | Claude Code | Cut the model list to two: Qwen3-TTS and our model | [fill] |
+| 2026-12-12 | [name] | Claude Code | Connected `final.pt` as our model: found its missing input settings by testing, replaced the similarity judge (ECAPA was used in training), compared all models again, updated the docs and About page | [fill] |

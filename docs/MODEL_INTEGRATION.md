@@ -4,27 +4,65 @@
 
 | In the app | Id in `jobs.csv` | Code | What it is |
 |---|---|---|---|
-| Temporary (kNN-VC), default | `knnvc` | `models/knnvc/` | Ready-made voice converter, **not trained by us** |
-| Our model, stage 2 and stage 1 | `temp`, `temp-stage1` | `models/temp/` | The `vc_fix_run` checkpoints |
+| Qwen3-TTS, default | `qwen3tts` | `models/qwen3tts/` | Ready-made voice cloner (0.6B Base), **not trained by us** |
+| Our model | `ours-final` | `models/ours/` | `final.pt`, our voice converter, 30,000 steps |
 
-Both convert one voice into another and cannot read text, so a ready-made TTS (Kokoro) speaks the text first. `models/common.py` holds the TTS and the similarity check they share.
+The list is short on purpose: only add a model when it works. `models/knnvc/` (kNN-VC, a ready-made voice converter) is not in the app. We keep it for the comparisons below. Older rows in `jobs.csv` can also have the ids `knnvc`, `temp` and `temp-stage1` (our earlier run, now in `models/archive/`).
 
-Why kNN-VC is the default: on the 15 pairs in `vc_fix_run/eval_stage2`, scored with SpeechBrain ECAPA (higher is better for the target, lower for the source):
+Qwen3-TTS reads the text itself. Our model and kNN-VC convert one voice into another and cannot read text, so a ready-made TTS (Kokoro) speaks the text first. `models/common.py` holds that TTS and the similarity check every model uses.
 
-| Audio | Target voice | Source voice | Closer to the target |
+- **Do not report Qwen3-TTS or kNN-VC scores as results of our model.**
+- `final.pt` is not in git. Put it in `models/ours/`.
+- The first run downloads the ready-made models (about 3 GB for Qwen3-TTS, 2 GB for our model), so it needs internet and takes a while.
+
+## Scores
+
+Measured on 2026-12-12 on an RTX 4060 Laptop. Similarity is scored by two speaker models. **ECAPA is not a fair judge for our model**, because our model was trained with it, so the app uses ResNet (`speechbrain/spkrec-resnet-voxceleb`).
+
+**In the app.** Each model reads 14 sentences in the voices of five LibriTTS speakers, one run each. The reference is 5–22 s of that speaker's other clips. The score compares the result with a real clip the model was not given:
+
+| Model | Similarity, ResNet ↑ | Similarity, ECAPA ↑ | Wrong words (Whisper) ↓ | Seconds per second of audio ↓ |
+|---|---|---|---|---|
+| Our model, `final.pt` | 0.31 | 0.30 | 6% | 0.2 |
+| Our earlier run, stage 2 | 0.31 | 0.28 | 4% | 0.1 |
+| Qwen3-TTS | 0.55 | 0.56 | 6% | 0.7 |
+| kNN-VC | 0.56 | 0.50 | 11% | 0.1 |
+| Kokoro alone, no cloning | 0.15 | 0.14 | 4% | — |
+
+**Voice conversion only.** The 15 pairs in `vc_fix_run/eval_stage2`, from real speech instead of Kokoro, scored by ResNet:
+
+| Audio | Target voice ↑ | Source voice ↓ | Closer to the target |
 |---|---|---|---|
-| Our model, original audio | 0.35 | 0.34 | 7 of 15 |
-| Our model, as rebuilt here | 0.35 | 0.30 | 12 of 15 |
-| kNN-VC | 0.60 | 0.22 | 15 of 15 |
+| Our model, `final.pt` | 0.26 | 0.33 | 7 of 15 |
+| Our earlier run, its own saved audio | 0.35 | 0.29 | 8 of 15 |
+| kNN-VC | 0.61 | 0.17 | 15 of 15 |
 
-Two clips of the same person score 0.64 on average, and the source and target speakers 0.17.
+Two clips of the same person score 0.64 on average, and clips of different people 0.13. These are small tests, and we do not know if these clips were in the training data of `final.pt`.
 
-- **Do not report kNN-VC scores as results of our model.** kNN-VC also builds its output from pieces of the recording it is compared with, which can raise its score in the app.
-- "Our model" was rebuilt without its training code, from the weights and the saved test audio. Its mel has a correlation of 0.91 with that audio on the 8 pairs used to work it out, so its scores are not final either.
-- "Our model" needs `models/temp/temp-vc.pt`, which is not in git. kNN-VC does not need it.
-- The first run downloads the ready-made models (about 1.3 GB for kNN-VC alone), so it needs internet and takes a while.
+## How our model is connected
 
-When the final model is ready, follow the steps below and move `is_default=True` to it. Then delete `models/temp/`, and `models/knnvc/` if you do not want to keep it as a reference, with their entries in `models/registry.py`.
+`final.pt` has the generator and its settings (`xlsr:15`, 30,000 steps, batch 32, seed 42), but not the training code. We found the other inputs by rebuilding 30 real clips and comparing the result with the real spectrogram:
+
+| Input | What fits | Correlation | Other options |
+|---|---|---|---|
+| What is said | XLS-R 300M, layer 15 | 0.92 | 0.24 with XLSR-53 |
+| Voice | ECAPA, scaled to length 1 | 0.92 | 0.03 without scaling |
+| Pitch | Log pitch as a z-score per sentence, then voiced or not | 0.92 | Others are nearly as good, so this one is less certain |
+| Output scale | The mean and spread saved in our `mel_speaker_encoder.pt` | — | Average offset of 0.08 |
+
+Other pitch and voice settings did not make it copy voices better (0.26 to 0.29), so the limit is most likely the model and not the connection. If you have the training code, check these four against it. Using another person's voice embedding only lowers the correlation from 0.92 to 0.91, so the generator mostly ignores the voice. That is the first thing to fix in the next run.
+
+## Qwen3-TTS setup
+
+It is the default because it copies voices far better than our model, and gets fewer words wrong than kNN-VC. In `models/qwen3tts/model.py`:
+
+- The voice embedding comes from the whole recording. The model also continues from the first 15 s at most, which needs the words said there, so Whisper writes them down. Using only the embedding scored about the same, but its pitch was further from the real voice (1.7 against 1.2 semitones).
+- It runs through `faster-qwen3-tts`: same weights, about 10 times faster here than the official `qwen-tts` package (2 s against 20 s for a 4 s sentence). It only works on an NVIDIA GPU. Do not install `qwen-tts` next to it.
+- `transformers` is pinned to 5.15.1, because 5.24 breaks the package above.
+- Every run sounds slightly different, because the model samples at random.
+- With noise added to the reference (10 dB), its similarity drops from 0.57 to 0.39 (ECAPA).
+
+The brief wants the app to run the model we trained. Before handing in, move `is_default=True` to our model in `models/registry.py`.
 
 ## Steps
 
@@ -52,17 +90,16 @@ Everything happens in `models/`. The API queue, stages, progress bar, metrics an
    - `voiceprint` must use a speaker model that was not used in training, otherwise the similarity
      score is too high. Use `common.voiceprint`, as the other models do.
 
-3. Point its entry in `models/registry.py` at it:
+3. Add it to `ENTRIES` in `models/registry.py`, in place of our older model:
 
    ```python
    Entry("exp2", "Exp 2", lambda: EchoModel("exp2.pt"), checkpoint="exp2.pt", is_default=True)
    ```
 
-Find the weights relative to the file, as `models/temp/model.py` does: `Path(__file__).with_name("exp2.pt")`.
+Find the weights relative to the file, as `models/ours/model.py` does: `Path(__file__).with_name("exp2.pt")`.
 
 Restart the API after changing anything in `models/`: `--reload` only watches `api/`.
 
-Models load on first use and only one stays in memory (8 GB VRAM). Entries can be switched one at a
-time; the others keep the placeholder.
+Models load on first use and only one stays in memory (8 GB VRAM).
 
 Use a CUDA build of PyTorch: `python -c "import torch; print(torch.cuda.is_available())"` must print `True`.

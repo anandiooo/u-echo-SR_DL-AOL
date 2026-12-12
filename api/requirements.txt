@@ -9,7 +9,8 @@ ruff>=0.6
 --extra-index-url https://download.pytorch.org/whl/cu128
 torch==2.11.0+cu128
 torchaudio==2.11.0+cu128
-transformers>=5.0
+transformers==5.15.1  # newer ones (5.24) break faster-qwen3-tts
+faster-qwen3-tts==0.5.4  # the default model, see models/qwen3tts/
 librosa>=0.10
 kokoro>=0.9  # text-to-speech, see models/common.py
 speechbrain>=1.0

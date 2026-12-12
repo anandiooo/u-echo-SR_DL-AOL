@@ -4,7 +4,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from models.base import VoiceModel
-from models.placeholder import PlaceholderModel
 
 
 @dataclass(frozen=True)
@@ -16,32 +15,31 @@ class Entry:
     is_default: bool = False
 
 
-def _knnvc() -> VoiceModel:
-    from models.knnvc.model import KnnVcModel  # slow import, so only when it is used
+def _qwen3tts() -> VoiceModel:
+    from models.qwen3tts.model import Qwen3TtsModel  # slow import, so only when it is used
 
-    return KnnVcModel()
-
-
-def _temp(generator: str) -> Callable[[], VoiceModel]:
-    def load() -> VoiceModel:
-        from models.temp.model import TempModel
-
-        return TempModel(generator)
-
-    return load
+    return Qwen3TtsModel()
 
 
+def _ours() -> VoiceModel:
+    from models.ours.model import OurModel
+
+    return OurModel()
+
+
+# Only what users need to choose from. Leave out models that are not ready.
 ENTRIES = {
     e.id: e
     for e in [
-        # Ready-made, not trained by us. New id, so CSV rows never mix with our own model.
-        Entry("knnvc", "Temporary (kNN-VC)", _knnvc, "kNN-VC (ready-made)", is_default=True),
-        Entry("temp", "Our model, stage 2", _temp("stage2"), "temp-vc.pt (stage 2)"),
-        Entry("temp-stage1", "Our model, stage 1", _temp("stage1"), "temp-vc.pt (stage 1)"),
-        Entry("baseline", "Baseline", PlaceholderModel),
-        Entry("exp1", "Exp 1", PlaceholderModel),
-        Entry("exp2", "Exp 2", PlaceholderModel),
-        Entry("xtts", "XTTS (reference)", PlaceholderModel),
+        # Ready-made, not trained by us. Own id, so CSV rows never mix with our own model.
+        Entry(
+            "qwen3tts",
+            "Qwen3-TTS",
+            _qwen3tts,
+            "Qwen3-TTS-12Hz-0.6B-Base (ready-made)",
+            is_default=True,
+        ),
+        Entry("ours-final", "Our model", _ours, "final.pt"),
     ]
 }
 

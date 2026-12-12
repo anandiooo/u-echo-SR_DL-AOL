@@ -1,6 +1,7 @@
 """Audio in and out: decoding uploads, checking quality, mixing noise, writing WAV."""
 
 import io
+import struct
 import wave
 
 import av
@@ -65,3 +66,18 @@ def write_wav(path, wav: np.ndarray, sample_rate: int) -> None:
         f.setsampwidth(2)
         f.setframerate(sample_rate)
         f.writeframes(pcm.tobytes())
+
+
+def add_info(path, info: dict[str, str]) -> None:
+    """Add details such as title and comment to a WAV file. Keys are RIFF INFO ids, like INAM."""
+    body = b"INFO"
+    for key, value in info.items():
+        data = value.encode("ascii", "replace") + b"\0"
+        body += key.encode() + struct.pack("<I", len(data)) + data + b"\0" * (len(data) % 2)
+    with open(path, "r+b") as f:
+        # At the end, after the sound, so simple players that skip the details still work.
+        f.seek(0, io.SEEK_END)
+        f.write(b"\0" * (f.tell() % 2) + b"LIST" + struct.pack("<I", len(body)) + body)
+        size = f.tell()
+        f.seek(4)
+        f.write(struct.pack("<I", size - 8))

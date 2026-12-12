@@ -39,12 +39,17 @@ def _judge():
     from speechbrain.inference.speaker import EncoderClassifier
 
     return EncoderClassifier.from_hparams(
-        "speechbrain/spkrec-ecapa-voxceleb", **speechbrain_options("ecapa")
+        "speechbrain/spkrec-resnet-voxceleb", **speechbrain_options("resnet")
     )
 
 
+def load_judge() -> None:
+    """Load it now, so it does not count towards a job's timings."""
+    _judge()
+
+
 def load() -> None:
-    """Load both now, so it does not count towards a job's timings."""
+    """The same, for models that also need the text-to-speech."""
     _tts()
     _judge()
 
@@ -63,6 +68,7 @@ def speak(text: str, rate: int, progress: Progress) -> torch.Tensor:
 
 @torch.inference_mode()
 def voiceprint(wav: np.ndarray, rate: int) -> np.ndarray:
-    """SpeechBrain ECAPA embedding. None of our models were trained with it."""
+    """SpeechBrain ResNet embedding. Not ECAPA: our model was trained with that, so it would
+    score our model too high."""
     audio = AF.resample(torch.tensor(wav), rate, JUDGE_RATE)
     return _judge().encode_batch(audio[None].to(DEVICE)).flatten().cpu().numpy()

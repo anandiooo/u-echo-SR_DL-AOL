@@ -7,15 +7,15 @@ It is the final project for BINUS **Deep Learning** (COMP6826001) and **Speech R
 
 **Why:** audio can't be edited like text. A lecturer who changes one number on a slide has to record the whole segment again. With echo, they only retype the sentence. See the [product brief](docs/PRODUCT.md).
 
-> **Status:** echo runs a temporary voice model until the final one is ready. The default is kNN-VC, a ready-made voice converter we did not train. Our own model is in the list too, but it does not copy voices well yet. The Baseline, Exp 1, Exp 2 and XTTS options only play a hum for now. See [model integration](docs/MODEL_INTEGRATION.md).
+> **Status:** echo runs a temporary voice model until the final one is ready. The default is Qwen3-TTS 0.6B Base, a ready-made voice cloner we did not train. Our own model is in the list too, but it does not copy voices well yet. See [model integration](docs/MODEL_INTEGRATION.md).
 
 ## Features
 
 - Record in the browser, or upload a WAV, MP3 or M4A file (up to 10 MB)
 - Checks the recording's length and background noise before using it
-- Choose between models: kNN-VC and our current model now; Baseline, Exp 1, Exp 2 and XTTS (reference) later
+- Choose between two models: Qwen3-TTS and our own
 - Shows real progress for each stage, with a cancel button
-- Play, download and rate the result, compare models, or add noise to test robustness
+- Play, download and rate the result (the WAV file says which model made it), compare models, or add noise to test robustness
 - Logs each run's metrics and rating to a CSV file for analysis
 
 ## Getting started
@@ -38,7 +38,9 @@ npm install
 cd ..
 ```
 
-The first generation downloads the ready-made models (about 2 GB), so it needs internet and takes longer. To try our own model too, ask the team for `temp-vc.pt` and put it in `models/temp/`. It is not in git.
+The first generation downloads the ready-made models (about 3 GB), so it needs internet and takes longer. The default model needs an NVIDIA GPU. A "SoX could not be found" message in the API terminal is harmless.
+
+Already installed echo before? Run `pip install -r api\requirements.txt` again in `echo-env`, because the default model needs new packages. To try our own model too, ask the team for `final.pt` and put it in `models/ours/`. It is not in git.
 
 **Run (two terminals, both starting in the project folder)**
 

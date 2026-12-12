@@ -33,6 +33,9 @@
   .type-label-sm {
     font: 600 13px/1.25 var(--font-sans);
   }
+  .type-chip {
+    font: 600 14px/20px var(--font-sans);
+  }
   .type-overline {
     font: 600 12px/1.25 var(--font-sans);
     letter-spacing: 0.08em;

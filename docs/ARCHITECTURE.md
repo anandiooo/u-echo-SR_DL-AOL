@@ -11,11 +11,12 @@ Browser (React)  ──HTTP/JSON──▶  FastAPI  ──queue──▶  GPU wo
 ```
 
 ## Key decisions
-- **Async jobs:** `POST /generate` returns `job_id` immediately; frontend polls `GET /jobs/:id` (~1 s). The response includes the active stage and per-stage timings — this drives the Loading screen.
+- **Async jobs:** `POST /generate` returns `job_id` immediately; frontend polls `GET /jobs/:id` (~1 s). The response includes the active stage and per-stage timings — this drives the generating state in step ③.
 - **Single GPU worker:** in-process `asyncio.Queue` + one background task. Queue limit → `503 busy` → "Our model is busy" UI.
 - **Model registry:** Baseline / Exp 1 / Exp 2 (ours) + XTTS (reference). Load on startup if VRAM allows, otherwise lazy-load and cache; call `torch.cuda.empty_cache()` when switching.
 - **Audio conversion:** browser sends WebM/Opus; backend converts to mono WAV at the model sample rate (PyAV, which bundles FFmpeg).
-- **Privacy:** sample stored in `tmp/` until its job ends (or 30 min if never used), then deleted. The voice embedding stays in memory and the generated audio in `tmp/` for 30 min. Persist only metrics and ratings. The browser keeps its own copy of the recording for the open tab and re-enrolls if the server needs it again (for example to compare models).
+- **Sample length:** 30 seconds to 1 minute. Shorter → `too_short`: "We need at least 30 seconds of you talking. Yours was 12 seconds." (with the real length). Longer → `too_long`.
+- **Privacy:** sample stored in `tmp/` until its job ends (or 30 min if never used), then deleted. The voice embedding (for kNN-VC, speech features detailed enough to rebuild the recording) stays in memory and the generated audio in `tmp/` for 30 min. Persist only metrics and ratings. The browser keeps its own copy of the recording for the open tab and re-enrolls if the server needs it again (for example to compare models).
 - **CORS** enabled for the Vite dev server.
 
 ## API contract
@@ -42,8 +43,9 @@ Error responses: `{error: {code, message, action}}` with codes `too_noisy`, `too
 ```
 web/
   src/tokens/        tokens.css + tailwind theme (from Figma variables)
-  src/components/    Button, Chip, Card, PlayButton, RecordButton, Nav, Logo, Waveform
-  src/pages/         Home, Loading, Result, About
+  src/components/    shared UI parts, listed in DESIGN.md
+  src/pages/         Home, About, plus /components and /tokens previews
+  src/studio/        the card on Home: voice, words, generating, result
   src/lib/api.ts     API client + job polling
 api/
   main.py            FastAPI app + routes
@@ -54,7 +56,9 @@ models/              voice models: code and weights (weights are not in git)
   registry.py        list of models the app offers
   base.py            what every model must provide
   placeholder.py     hum, for models that are not ready
-  temp/              temporary model and temp-vc.pt
+  common.py          ready-made TTS and similarity check, shared by the models
+  knnvc/             temporary default (ready-made kNN-VC)
+  temp/              our current model and temp-vc.pt
   pretrained/        ready-made models, downloaded on first use
   archive/           original training output (vc_fix_run)
 docs/

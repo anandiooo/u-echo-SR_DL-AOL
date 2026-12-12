@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
+import checkIcon from '../assets/icon-check-success.svg';
 import mic from '../assets/icon-mic.svg';
 import { formatTime } from '../lib/audio';
+import { Chip } from './Chip';
 import { PlayButton } from './PlayButton';
+import { TextLink } from './TextLink';
 import { Waveform } from './Waveform';
 
-export const MAX_SECONDS = 30;
+export const MAX_SECONDS = 60;
 
 interface RecordButtonProps {
   state: 'idle' | 'recording' | 'checking' | 'done';
@@ -13,11 +16,8 @@ interface RecordButtonProps {
   playing?: boolean;
   /** Starts or stops recording. A native button, so Space and Enter work. */
   onToggle: () => void;
-  onChooseFile: () => void;
-  onPlay: () => void;
+  onPlay?: () => void;
 }
-
-const textButton = 'underline underline-offset-4 hover:text-primary';
 
 function Row({ control, title, hint }: { control: ReactNode; title: string; hint: ReactNode }) {
   return (
@@ -36,92 +36,87 @@ function Row({ control, title, hint }: { control: ReactNode; title: string; hint
 export function RecordButton({
   state,
   seconds = 0,
-  analyser,
+  analyser = null,
   playing,
   onToggle,
-  onChooseFile,
   onPlay,
 }: RecordButtonProps) {
-  if (state === 'recording') {
+  if (state === 'done') {
     return (
       <div className="flex flex-col gap-16">
         <Row
           control={
-            <button
-              type="button"
-              onClick={onToggle}
-              aria-label="Stop recording"
-              className="flex h-play-lg w-play-lg shrink-0 items-center justify-center rounded-full border-ring border-error bg-status-recording text-on-primary"
-            >
-              <span className="h-icon-md w-icon-md rounded-sm bg-current" />
-            </button>
+            <PlayButton
+              size="large"
+              tone="strong"
+              playing={playing}
+              onClick={onPlay}
+              aria-label="Play your recording"
+            />
           }
-          title="Recording… tap to stop"
-          hint="Read the sentence above out loud"
+          title={`Your sample · ${formatTime(seconds)}`}
+          hint={
+            <>
+              <TextLink onClick={onPlay}>Play it back</TextLink>
+              {' · '}
+              <TextLink onClick={onToggle}>Re-record</TextLink>
+            </>
+          }
         />
-        <div className="flex items-center gap-12">
-          {analyser && <Waveform source={analyser} color="status-recording" size="small" />}
+        <Chip variant="success" icon={checkIcon}>
+          Sounds clear — good to go
+        </Chip>
+      </div>
+    );
+  }
+  const checking = state === 'checking';
+  const recording = state === 'recording';
+  return (
+    <div className="rounded-lg bg-page">
+      <Row
+        control={
+          // The same button throughout, so it changes colour in place and keeps focus.
+          <button
+            type="button"
+            onClick={onToggle}
+            disabled={checking}
+            aria-label={recording ? 'Stop recording' : 'Start recording'}
+            className={`motion-grow flex h-play-lg w-play-lg shrink-0 items-center justify-center rounded-full text-on-primary disabled:opacity-locked ${
+              recording
+                ? 'animate-ripple border-ring border-error bg-status-recording'
+                : 'bg-action-primary hover:bg-action-primary-pressed'
+            }`}
+          >
+            {recording ? (
+              <span className="animate-pop h-icon-md w-icon-md rounded-icon bg-current" />
+            ) : (
+              <img src={mic} alt="" className={checking ? 'animate-pulse' : ''} />
+            )}
+          </button>
+        }
+        title={
+          recording
+            ? 'Recording… tap to stop'
+            : checking
+              ? 'Checking your sample…'
+              : 'Tap to record'
+        }
+        hint={
+          recording
+            ? 'Read the passage above out loud'
+            : checking
+              ? 'This only takes a moment'
+              : '30 s – 1 min · or drop an audio file'
+        }
+      />
+      {recording && (
+        <div className="flex items-center gap-12 px-16 pb-16">
+          <Waveform source={analyser} color="status-recording" size="small" />
           <span className="type-body-sm shrink-0 tabular-nums" role="timer">
             {formatTime(seconds)} / {formatTime(MAX_SECONDS)}
           </span>
         </div>
-      </div>
-    );
-  }
-  if (state === 'done') {
-    return (
-      <Row
-        control={
-          <PlayButton
-            size="large"
-            tone="strong"
-            playing={playing}
-            onClick={onPlay}
-            aria-label="Play your recording"
-          />
-        }
-        title={`Your sample · ${formatTime(seconds)}`}
-        hint={
-          <>
-            <button type="button" className={textButton} onClick={onPlay}>
-              Play it back
-            </button>
-            {' · '}
-            <button type="button" className={textButton} onClick={onToggle}>
-              Re-record
-            </button>
-          </>
-        }
-      />
-    );
-  }
-  const checking = state === 'checking';
-  return (
-    <Row
-      control={
-        <button
-          type="button"
-          onClick={onToggle}
-          disabled={checking}
-          aria-label="Start recording"
-          className="flex h-play-lg w-play-lg shrink-0 items-center justify-center rounded-full bg-action-primary hover:bg-action-primary-pressed disabled:opacity-locked"
-        >
-          <img src={mic} alt="" className={checking ? 'animate-pulse' : ''} />
-        </button>
-      }
-      title={checking ? 'Checking your sample…' : 'Tap to record'}
-      hint={
-        checking ? (
-          'This only takes a moment'
-        ) : (
-          <>
-            10–30 seconds · or{' '}
-            <button type="button" className={textButton} onClick={onChooseFile}>
-              drop an audio file
-            </button>
-          </>
-        )
-      }
-    />
+      )}
+    </div>
   );
 }

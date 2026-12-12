@@ -1,6 +1,6 @@
 # echo — project guide for Claude Code
 
-echo is a zero-shot AI voice cloner. The user records 10–30 s of their voice, types English text, and hears it back in their own voice.
+echo is a zero-shot AI voice cloner. The user records 30 s – 1 min of their voice, types English text, and hears it back in their own voice.
 Final project for BINUS **Deep Learning (COMP6826001)** and **Speech Recognition (COMP6822001)**. Deadline: ~24 Dec 2026. Team of 5.
 
 Read these before writing code:
@@ -29,7 +29,7 @@ Source of truth for UI: Figma file `Voice Cloner - Design Test`
 https://www.figma.com/design/Q9cGCLATySnMEDBN914xSU
 - Section "1. Design system" — tokens doc, components (Button, Chip, Card, Play button, Record button, Nav, Logo)
 - Section "2. States" — record button states, error states
-- Section "3. Pages" — Home, Loading, Result, About the model
+- Section "3. Pages" — Home, Loading, Result, About the model (called "What is echo?" in the app)
 When implementing a screen, read the specific frame via the Figma MCP (`get_design_context`) and map it to existing tokens/components. Waveforms and loading animations are static in Figma; build them in code (canvas / Web Audio) using `wave/*` tokens.
 
 ## Commands

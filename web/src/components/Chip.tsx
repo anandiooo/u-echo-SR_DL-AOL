@@ -17,7 +17,7 @@ interface ChipProps {
 export function Chip({ children, variant = 'neutral', icon }: ChipProps) {
   return (
     <span
-      className={`type-label-sm inline-flex w-fit items-center gap-8 rounded-full px-12 ${icon ? 'py-8' : 'py-4'} ${variants[variant]}`}
+      className={`type-chip inline-flex w-fit shrink-0 items-center whitespace-nowrap gap-8 rounded-full px-12 ${icon ? 'py-8' : 'py-4'} ${variants[variant]}`}
     >
       {icon && <img src={icon} alt="" />}
       {children}

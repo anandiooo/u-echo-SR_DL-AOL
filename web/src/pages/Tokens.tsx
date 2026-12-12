@@ -10,6 +10,7 @@ const colors = [
   'text-primary',
   'text-secondary',
   'text-accent',
+  'text-link',
   'text-on-primary',
   'text-on-dark',
   'text-secondary-on-dark',
@@ -32,11 +33,12 @@ const type: [string, string][] = [
   ['type-heading-2', 'Two steps. That’s it.'],
   ['type-heading-3', 'Lend us your voice'],
   ['type-quote', '“Good morning everyone…”'],
-  ['type-body-lg', 'echo learns your voice from a 10-second recording.'],
+  ['type-body-lg', 'echo learns your voice from under a minute of speech.'],
   ['type-body', 'Read the sentence above out loud.'],
-  ['type-body-sm', '10–30 seconds · or drop an audio file'],
+  ['type-body-sm', '30 s – 1 min · or drop an audio file'],
   ['type-label', 'Record my voice'],
-  ['type-label-sm', 'Sounds clear'],
+  ['type-label-sm', 'Upload'],
+  ['type-chip', 'Sounds clear'],
   ['type-overline', 'RUBRIC · MODEL'],
 ];
 const spaces = [4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 96];

@@ -1,27 +1,32 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-type Variant = 'primary' | 'strong' | 'secondary' | 'quiet';
+type Variant = 'primary' | 'strong' | 'secondary' | 'quiet' | 'surface';
 
 const base =
-  'type-label inline-flex items-center justify-center gap-8 whitespace-nowrap rounded-full px-24 py-12 transition-colors';
+  'inline-flex items-center justify-center gap-8 whitespace-nowrap rounded-full py-12 motion-lift';
+
+const sizes = { default: 'type-label px-24', small: 'type-label-sm px-16' };
 
 const variants: Record<Variant, string> = {
   primary: 'bg-action-primary text-on-primary hover:bg-action-primary-pressed',
   strong: 'bg-action-strong text-on-dark hover:bg-wave-pending',
   secondary: 'border-strong border-ink text-primary hover:bg-surface',
   quiet: 'border-strong text-primary hover:bg-surface',
+  surface: 'border-strong border-ink bg-surface text-primary hover:bg-page',
 };
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   label: string;
   variant?: Variant;
+  size?: keyof typeof sizes;
   loading?: boolean;
 }
 
 export function Button({
   label,
   variant = 'primary',
+  size = 'default',
   loading = false,
   disabled,
   className = '',
@@ -33,7 +38,7 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`${base} ${variants[variant]} disabled:cursor-not-allowed disabled:opacity-locked ${className}`}
+      className={`${base} ${sizes[size]} ${variants[variant]} disabled:cursor-not-allowed disabled:opacity-locked ${className}`}
     >
       {loading && (
         <span
@@ -41,7 +46,8 @@ export function Button({
           className="h-icon-sm w-icon-sm animate-spin rounded-full border-2 border-current border-t-transparent"
         />
       )}
-      {label}
+      {/* Onest sits about 1px high at the small size. */}
+      {size === 'small' ? <span className="button-label-small">{label}</span> : label}
     </button>
   );
 }
@@ -55,7 +61,7 @@ interface ButtonLinkProps {
 }
 
 export function ButtonLink({ label, to, variant = 'primary', download }: ButtonLinkProps) {
-  const className = `${base} ${variants[variant]}`;
+  const className = `${base} ${sizes.default} ${variants[variant]}`;
   return download ? (
     <a href={to} download className={className}>
       {label}

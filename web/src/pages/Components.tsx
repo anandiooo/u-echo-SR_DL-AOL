@@ -1,11 +1,21 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import headphones from '../assets/icon-headphones.svg';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
+import { ChoiceChip } from '../components/ChoiceChip';
+import { Disclosure } from '../components/Disclosure';
 import { ErrorCard } from '../components/ErrorCard';
+import { Eyebrow } from '../components/Eyebrow';
 import { Logo } from '../components/Logo';
 import { PlayButton } from '../components/PlayButton';
+import { ProgressBar } from '../components/ProgressBar';
 import { RecordButton } from '../components/RecordButton';
+import { SegmentedControl } from '../components/SegmentedControl';
+import { Select } from '../components/Select';
+import { Stepper, StepperStep } from '../components/Stepper';
+import { TextArea } from '../components/TextArea';
+import { TextLink } from '../components/TextLink';
 import { Waveform } from '../components/Waveform';
 import { heroAi, heroOriginal } from '../data/hero';
 import { AppError } from '../lib/errors';
@@ -17,7 +27,11 @@ const errors: [code: string, message: string, action: string][] = [
     'We couldn’t hear your voice clearly. Try a quieter room or move closer to the mic.',
     'Record again',
   ],
-  ['too_short', 'We need at least 10 seconds of you talking. Yours was 4 seconds.', 'Record again'],
+  [
+    'too_short',
+    'We need at least 30 seconds of you talking. Yours was 12 seconds.',
+    'Record again',
+  ],
   ['bad_file', 'Please upload a WAV, MP3, or M4A file under 10 MB.', 'Choose another file'],
   ['empty_text', 'Type a sentence in English for your voice to read.', 'Focus text box'],
   [
@@ -38,6 +52,9 @@ const Row = ({ title, children }: { title: string; children: ReactNode }) => (
 );
 
 export default function Components() {
+  const [side, setSide] = useState<'original' | 'ai'>('ai');
+  const [choice, setChoice] = useState('a');
+  const [words, setWords] = useState('Good morning everyone…');
   return (
     <main className="flex flex-col gap-48">
       <h1 className="type-display">Components</h1>
@@ -54,6 +71,85 @@ export default function Components() {
         <Chip variant="accent">Accent</Chip>
         <Chip variant="success">Success</Chip>
         <Chip variant="error">Error</Chip>
+      </Row>
+      <Row title="Choice chip, text link, eyebrow">
+        <ChoiceChip label="Choice" onClick={noop} />
+        <ChoiceChip label="Pressed" pressed onClick={noop} />
+        <ChoiceChip label="Disabled" disabled onClick={noop} />
+        <TextLink to="/about">Link</TextLink>
+        <TextLink onClick={noop}>Button</TextLink>
+        <TextLink disabled>Disabled</TextLink>
+        <Eyebrow>Eyebrow</Eyebrow>
+      </Row>
+      <section className="flex flex-col gap-16">
+        <h2 className="type-heading-3">Stepper</h2>
+        <Stepper>
+          <StepperStep
+            number={1}
+            status="done"
+            title="Done"
+            summary={
+              <>
+                One-line summary <TextLink onClick={noop}>Edit</TextLink>
+              </>
+            }
+          />
+          <StepperStep number={2} status="active" title="Active">
+            <p className="text-secondary">Panel content</p>
+          </StepperStep>
+          <StepperStep
+            last
+            number={3}
+            status="upcoming"
+            title="Upcoming"
+            icon={headphones}
+            hint="Hint"
+          />
+        </Stepper>
+      </section>
+      <section className="flex flex-col gap-16">
+        <h2 className="type-heading-3">Progress bar</h2>
+        <ProgressBar value={0.5} label="Example" />
+        <ProgressBar value={0.3} thin />
+      </section>
+      <section className="flex flex-col gap-16">
+        <h2 className="type-heading-3">Text area: default, error, disabled</h2>
+        <div className="grid gap-24 desktop:grid-cols-3">
+          <TextArea id="t1" label="Default" limit={500} value={words} onChange={setWords} />
+          <TextArea id="t2" label="Error" limit={10} value={words} onChange={setWords} />
+          <TextArea id="t3" label="Disabled" limit={500} value="" onChange={noop} disabled />
+        </div>
+      </section>
+      <section className="flex flex-col gap-16">
+        <h2 className="type-heading-3">Disclosure</h2>
+        <Disclosure title="Title" note="Says what is inside">
+          <p>Details</p>
+        </Disclosure>
+      </section>
+      <section className="flex flex-col gap-16">
+        <h2 className="type-heading-3">Segmented control</h2>
+        <div className="on-dark rounded-lg bg-inverse p-24">
+          <SegmentedControl
+            label="Example"
+            options={[
+              { value: 'original', label: 'Original' },
+              { value: 'ai', label: 'AI voice' },
+            ]}
+            value={side}
+            onChange={setSide}
+          />
+        </div>
+      </section>
+      <Row title="Select">
+        <Select
+          label="Model"
+          options={[
+            { value: 'a', label: 'First option' },
+            { value: 'b', label: 'Second option' },
+          ]}
+          value={choice}
+          onChange={setChoice}
+        />
       </Row>
       <Row title="Play button">
         <PlayButton aria-label="Small" />
@@ -90,9 +186,8 @@ export default function Components() {
             <RecordButton
               key={state}
               state={state}
-              seconds={14}
+              seconds={state === 'recording' ? 24 : 42}
               onToggle={noop}
-              onChooseFile={noop}
               onPlay={noop}
             />
           ))}
@@ -103,6 +198,14 @@ export default function Components() {
         <div className="flex flex-col gap-24 rounded-xl bg-inverse p-40">
           <Waveform source={heroOriginal} color="wave-original" size="large" />
           <Waveform source={heroAi} color="wave-ai" size="large" progress={0.5} />
+          <Waveform
+            source={heroAi}
+            color="wave-ai"
+            rest="wave-original"
+            size="wide"
+            progress={0.5}
+          />
+          <Waveform source={null} color="wave-original" />
         </div>
       </section>
       <section className="flex flex-col gap-16">

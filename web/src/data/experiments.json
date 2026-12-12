@@ -1,32 +1,45 @@
 {
-  "_note": "Every value comes from a real run. Leave null until you have it; the page then shows [fill].",
+  "_note": "Every value comes from a real run. Leave null until you have it; the page then shows [fill]. model, runs, curves and errors come from models/archive/vc_fix_run (checkpoints, history.json, report.csv); judge comes from docs/MODEL_INTEGRATION.md.",
   "dataset": {
-    "name": null,
+    "name": "LibriTTS",
     "hours": null,
     "speakers": null,
-    "sample_rate_khz": null,
+    "sample_rate_khz": 22.05,
     "clip_min_s": null,
     "clip_max_s": null,
-    "gender": { "Female": null, "Male": null },
-    "accent": { "US": null, "Other": null },
-    "split": { "Train": null, "Val": null, "Test": null }
+    "gender": {
+      "Female": null,
+      "Male": null
+    },
+    "accent": {
+      "US": null,
+      "Other": null
+    },
+    "split": {
+      "Train": null,
+      "Val": null,
+      "Test": null
+    }
   },
   "model": {
-    "embedding_dim": null,
-    "mel_bins": null,
-    "framework": null,
-    "loss": null,
+    "embedding_dim": 512,
+    "mel_bins": 80,
+    "framework": "PyTorch",
     "optimizer": null,
-    "learning_rate": null,
-    "batch_size": null,
-    "epochs": null,
-    "params_trainable_m": null,
-    "params_total_m": null
+    "learning_rate": "0.0004 generator, 0.0002 discriminator",
+    "batch_size": 32,
+    "epochs": "40 (stage 1) + 20 (stage 2), up to 500 steps each",
+    "seed": 42,
+    "params_generator_m": 2.03,
+    "params_discriminator_m": 0.77,
+    "params_encoder_m": 1.27,
+    "why_settings": null
   },
   "experiments": [
     {
       "run": "Baseline",
       "change": "Default config, no augmentation",
+      "why": "The point of comparison",
       "secs": null,
       "mcd": null,
       "val_loss": null,
@@ -35,6 +48,7 @@
     {
       "run": "Exp 1 · Learning rate",
       "change": null,
+      "why": "Shows how sensitive training is to step size",
       "secs": null,
       "mcd": null,
       "val_loss": null,
@@ -43,61 +57,245 @@
     {
       "run": "Exp 2 · Augmentation",
       "change": "+ noise & speed augmentation",
+      "why": "May help with noisy or fast recordings",
       "secs": null,
       "mcd": null,
       "val_loss": null,
-      "train_time": null,
-      "highlight": true
+      "train_time": null
     },
     {
       "run": "Reference · XTTS",
       "change": "Off-the-shelf, not trained by us",
+      "why": "Shows the gap to a ready-made cloner",
       "secs": null,
       "mcd": null,
       "val_loss": "—",
       "train_time": "—"
     }
   ],
-  "analysis": {
-    "loss_curve": { "train": [], "validation": [] },
-    "best_epoch": null,
-    "fit": null,
-    "best_model": null,
-    "failures": [
-      { "percent": null, "name": "Timbre drift", "detail": "Sounds like a different person" },
-      {
-        "percent": null,
-        "name": "Noisy samples",
-        "detail": "Background noise copied into output"
-      },
-      { "percent": null, "name": "Short samples", "detail": "< 5 s gives a weak embedding" },
-      { "percent": null, "name": "Fricatives (s, f, th)", "detail": "Hissy or smeared consonants" }
-    ]
-  },
   "real_world": {
     "seconds_per_sentence": null,
     "rtf": null,
     "peak_vram_gb": null,
-    "model_size_mb": null,
+    "model_size_mb": 13.2,
     "robustness": [
-      { "condition": "Clean, 30 s", "secs": null, "mcd": null, "verdict": null },
-      { "condition": "Clean, 5 s", "secs": null, "mcd": null, "verdict": null },
-      { "condition": "Café noise, SNR 10 dB", "secs": null, "mcd": null, "verdict": null },
-      { "condition": "Phone mic", "secs": null, "mcd": null, "verdict": null },
-      { "condition": "GPU vs CPU", "secs": null, "mcd": "—", "verdict": null }
-    ]
+      {
+        "condition": "Clean, 30 s",
+        "secs": null,
+        "mcd": null,
+        "verdict": null
+      },
+      {
+        "condition": "Clean, 5 s",
+        "secs": null,
+        "mcd": null,
+        "verdict": null
+      },
+      {
+        "condition": "Café noise, SNR 10 dB",
+        "secs": null,
+        "mcd": null,
+        "verdict": null
+      },
+      {
+        "condition": "Phone mic",
+        "secs": null,
+        "mcd": null,
+        "verdict": null
+      },
+      {
+        "condition": "GPU vs CPU",
+        "secs": null,
+        "mcd": "—",
+        "verdict": null
+      }
+    ],
+    "user_testing": {
+      "testers": null,
+      "finished_alone": null,
+      "average_rating": null,
+      "main_feedback": null
+    }
   },
   "team": [
-    { "name": null, "role": "Model & training" },
-    { "name": null, "role": "Data & experiments" },
-    { "name": null, "role": "Analysis & evaluation" },
-    { "name": null, "role": "App backend" },
-    { "name": null, "role": "Frontend & user testing" }
+    {
+      "name": null,
+      "role": "Model & training"
+    },
+    {
+      "name": null,
+      "role": "Data & experiments"
+    },
+    {
+      "name": null,
+      "role": "Analysis & evaluation"
+    },
+    {
+      "name": null,
+      "role": "App backend"
+    },
+    {
+      "name": null,
+      "role": "Frontend & user testing"
+    }
   ],
   "links": {
-    "AI usage log": null,
-    "GitHub repository": null,
+    "AI usage log": "https://github.com/anandiooo/u-echo-SR_DL-AOL/blob/main/docs/AI_USAGE_LOG.md",
+    "GitHub repository": "https://github.com/anandiooo/u-echo-SR_DL-AOL",
     "Technical report (PDF)": null,
     "Demo video": null
-  }
+  },
+  "runs": [
+    {
+      "run": "Stage 1",
+      "change": "Learns to rebuild speech, without a voice loss",
+      "val_mcd": 2.91,
+      "val_loss": 0.541,
+      "secs": null,
+      "train_min": 53
+    },
+    {
+      "run": "Stage 2",
+      "change": "Continues from stage 1 and adds a voice loss",
+      "val_mcd": 2.91,
+      "val_loss": 0.55,
+      "secs": 0.35,
+      "train_min": 31
+    }
+  ],
+  "curves": {
+    "stage2_starts": 41,
+    "series": [
+      {
+        "name": "Training loss (mel)",
+        "values": [
+          0.4449, 0.3734, 0.3539, 0.3413, 0.332, 0.3252, 0.3199, 0.3156, 0.3115, 0.3065, 0.3026,
+          0.3009, 0.2977, 0.2948, 0.2921, 0.2891, 0.287, 0.283, 0.2796, 0.2779, 0.2749, 0.2729,
+          0.2706, 0.2699, 0.2684, 0.2673, 0.2661, 0.2649, 0.264, 0.2634, 0.2621, 0.2614, 0.2612,
+          0.2604, 0.26, 0.2596, 0.2592, 0.2591, 0.2587, 0.2585, 0.2893, 0.2911, 0.2891, 0.2885,
+          0.2859, 0.2843, 0.2826, 0.28, 0.2783, 0.2752, 0.2739, 0.2723, 0.2707, 0.2694, 0.2679,
+          0.2664, 0.2656, 0.2649, 0.2646, 0.2643
+        ]
+      },
+      {
+        "name": "Validation loss (mel)",
+        "values": [
+          0.7814, 0.7441, 0.7182, 0.7089, 0.6834, 0.6741, 0.6633, 0.648, 0.6445, 0.6269, 0.6384,
+          0.6317, 0.6222, 0.6161, 0.607, 0.6061, 0.6001, 0.5894, 0.5828, 0.5823, 0.5738, 0.5696,
+          0.572, 0.5635, 0.5605, 0.5567, 0.5541, 0.5568, 0.5522, 0.551, 0.5491, 0.5463, 0.5474,
+          0.5453, 0.5443, 0.5432, 0.5444, 0.5432, 0.5425, 0.5413, 0.6151, 0.5971, 0.599, 0.5921,
+          0.5913, 0.5862, 0.5785, 0.5715, 0.5696, 0.5694, 0.5658, 0.5588, 0.5603, 0.558, 0.5576,
+          0.5523, 0.5548, 0.5516, 0.5502, 0.5498
+        ]
+      },
+      {
+        "name": "Training metric (cepstral loss)",
+        "values": [
+          1.1035, 0.9048, 0.8323, 0.7961, 0.77, 0.752, 0.7395, 0.7295, 0.7189, 0.7105, 0.704,
+          0.6972, 0.6934, 0.6873, 0.6832, 0.6795, 0.6748, 0.6714, 0.6676, 0.6639, 0.6603, 0.6564,
+          0.6538, 0.6514, 0.6492, 0.6477, 0.6452, 0.6434, 0.6416, 0.6406, 0.6378, 0.6367, 0.6363,
+          0.6347, 0.6343, 0.6325, 0.6324, 0.632, 0.6313, 0.631, 0.6624, 0.6614, 0.6594, 0.6605,
+          0.6583, 0.6565, 0.6543, 0.6518, 0.6486, 0.6457, 0.6439, 0.6415, 0.6396, 0.6369, 0.6354,
+          0.6342, 0.6328, 0.6318, 0.6309, 0.6303
+        ]
+      },
+      {
+        "name": "Validation metric (MCD, dB)",
+        "values": [
+          4.1602, 3.8797, 3.6061, 3.5492, 3.4735, 3.4231, 3.3414, 3.2623, 3.2563, 3.2105, 3.2185,
+          3.227, 3.1854, 3.139, 3.1374, 3.1073, 3.1017, 3.0701, 3.0569, 3.044, 3.0238, 3.0151,
+          3.0278, 2.9903, 2.9661, 2.9698, 2.9631, 2.9668, 2.9576, 2.9394, 2.9286, 2.9297, 2.9279,
+          2.9301, 2.9186, 2.9207, 2.9158, 2.9131, 2.9151, 2.9096, 3.0154, 2.9995, 3.0134, 2.9872,
+          2.9987, 3.0093, 2.9834, 2.9634, 2.949, 2.971, 2.9551, 2.9407, 2.9505, 2.9315, 2.9219,
+          2.9159, 2.9198, 2.9148, 2.9156, 2.9063
+        ]
+      }
+    ]
+  },
+  "judge": [
+    {
+      "audio": "Our model, stage 2",
+      "target": 0.35,
+      "source": 0.34,
+      "closer": "7 of 15"
+    },
+    {
+      "audio": "kNN-VC (ready-made, not ours)",
+      "target": "0.60",
+      "source": 0.22,
+      "closer": "15 of 15"
+    },
+    {
+      "audio": "Two real clips of one person",
+      "target": 0.64,
+      "source": "—",
+      "closer": "—"
+    }
+  ],
+  "errors": [
+    {
+      "speaker": "446",
+      "pairs": 3,
+      "mcd": 2.89,
+      "margin": 0.17,
+      "closer": 3
+    },
+    {
+      "speaker": "322",
+      "pairs": 1,
+      "mcd": 3.04,
+      "margin": 0.12,
+      "closer": 1
+    },
+    {
+      "speaker": "4267",
+      "pairs": 3,
+      "mcd": 2.81,
+      "margin": 0.11,
+      "closer": 3
+    },
+    {
+      "speaker": "5703",
+      "pairs": 2,
+      "mcd": 2.84,
+      "margin": 0.07,
+      "closer": 1
+    },
+    {
+      "speaker": "4481",
+      "pairs": 3,
+      "mcd": 2.95,
+      "margin": -0.08,
+      "closer": 0
+    },
+    {
+      "speaker": "5339",
+      "pairs": 3,
+      "mcd": 2.9,
+      "margin": -0.14,
+      "closer": 0
+    }
+  ],
+  "failures": [
+    {
+      "percent": null,
+      "name": "Timbre drift",
+      "detail": "Sounds like a different person"
+    },
+    {
+      "percent": null,
+      "name": "Noisy samples",
+      "detail": "Background noise copied into output"
+    },
+    {
+      "percent": null,
+      "name": "Short samples",
+      "detail": "< 5 s gives a weak embedding"
+    },
+    {
+      "percent": null,
+      "name": "Fricatives (s, f, th)",
+      "detail": "Hissy or smeared consonants"
+    }
+  ]
 }

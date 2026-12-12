@@ -11,5 +11,5 @@ torch==2.11.0+cu128
 torchaudio==2.11.0+cu128
 transformers>=5.0
 librosa>=0.10
-kokoro>=0.9  # only for models/temp
+kokoro>=0.9  # text-to-speech, see models/common.py
 speechbrain>=1.0

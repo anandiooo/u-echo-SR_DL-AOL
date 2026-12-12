@@ -10,6 +10,7 @@
   --color-text-primary: #0f2a22;
   --color-text-secondary: #4c5e55;
   --color-text-accent: #007c54; /* 4.3:1 on mint: use text-primary there */
+  --color-text-link: #006343;
   --color-text-on-primary: #ffffff;
   --color-text-on-dark: #f5efe4;
   --color-text-secondary-on-dark: #c9f2de;
@@ -56,18 +57,34 @@
   --font-sans: 'Onest', system-ui, sans-serif;
 
   /* Sizes measured from Figma components (not spacing) */
+  --size-icon-inline: 16px; /* inline, or in a bubble */
+  --size-icon-circle: 20px; /* in a circle */
+  --size-bubble: 32px;
+  --size-circle: 40px;
   --size-icon-sm: 14px;
   --size-icon-md: 18px;
   --size-icon-lg: 24px;
-  --size-badge: 36px;
   --size-logo-text: 26px;
   --size-play-sm: 30px;
   --size-play-lg: 56px;
   --size-wave-sm: 38px;
   --size-wave-md: 45px;
-  --size-wave-lg: 88px;
-  --size-textarea: 120px;
-  --size-step-card: 360px;
+  --size-wave-lg: 76px;
+  --size-wave-wide: 57px;
+  --size-progress: 6px;
+  --size-dot: 10px;
+  --size-textarea: 140px;
   --size-content: 1200px;
-  --size-focus: 792px;
+  --size-studio: 1000px;
+
+  /* Motion: fast for touch feedback, base for state changes, slow for things arriving. */
+  --motion-fast: 150ms;
+  --motion-base: 250ms;
+  --motion-slow: 500ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-morph: cubic-bezier(0.3, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --size-intro: 640px;
+  --size-table: 640px;
+  --size-table-wide: 800px;
 }

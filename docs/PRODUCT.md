@@ -9,22 +9,25 @@ Record your voice once; after that, fixing narration is as easy as editing text.
 
 **Problem:** audio can't be edited like text. Small slide changes force re-recording whole segments, so videos stay outdated and sound inconsistent.
 
-**Why deep learning:** capturing a voice from ~10 s needs a learned speaker embedding; natural new speech needs a generative model; similarity is measured with embeddings.
+**Why deep learning:** capturing a voice from under a minute of speech needs a learned speaker embedding; natural new speech needs a generative model; similarity is measured with embeddings.
 
 ## User flow (web)
-1. **Home** — hero explains echo; "Record my voice".
-2. **Step 1 — Lend us your voice:** record in browser or upload (10–30 s). User reads a verification sentence. Backend checks duration and noise → "Sounds clear" or an error.
-3. **Step 2 — Tell it what to say:** type English text, choose model (default: best experiment), "Make it speak". Locked until Step 1 passes.
-4. **Loading:** waveform grows as audio is generated; checklist of real pipeline stages with timings; Cancel.
-5. **Result:** play AI voice (original sample faded behind), "87% sounds like you" (real SECS), Download, Try another sentence, "For the nerds" panel (RTF, SECS, MCD, checkpoint, Add noise, Compare models), rating (Not really / Kinda / Spot on).
-6. **About the model:** problem, data, model, experiments, analysis, real-world fit, responsible AI, team. Values come from experiment JSON, not hardcoded.
+Home is one page. Its "studio card" holds a vertical 3-step stepper: ① Your voice → ② Your words → ③ Listen. One step is open at a time, and finished steps collapse to a one-line summary. There are no separate Loading or Result pages.
+
+1. **Hero:** explains echo, with three facts: 30 s – 1 min sample, English only, sample deleted after use.
+2. **① Your voice:** read the passage out loud and record it, or upload a file (30 seconds to 1 minute). The backend checks duration and noise → "Sounds clear" or an error. Afterwards: play it back or "Re-record".
+3. **② Your words:** type English text (max 500 characters) or start from a sample sentence, choose a model, "Make it speak". Opens when ① is done.
+4. **③ Listen, generating:** the waveform grows as audio is generated, with the four real pipeline stages and their timings. Cancel.
+5. **③ Listen, result:** switch between Original and AI voice, play, "NN% sounds like you" (real SECS), Download, Try another sentence, "For the nerds" (SECS, MCD, RTF, checkpoint, Add noise, Compare models), rating (Not really / Kinda / Spot on). "Edit" reopens ②.
+6. **Good to know:** why 30 seconds, voice safety, how it works.
+7. **What is echo?** (separate page): problem, data, model, experiments, analysis, real-world fit, the app, AI usage, conclusion, team. Covers the course brief (see `BRIEF_CHECKLIST.md`). Values come from experiment JSON, not hardcoded.
 
 ## Error states (must exist)
-Too much background noise · Sample too short (<10 s) · Unsupported file (WAV/MP3/M4A, ≤10 MB) · Empty text · Text too long (>500 chars) · Model busy (queue full).
+Too much background noise · Sample too short (<30 s) · Unsupported file (WAV/MP3/M4A, ≤10 MB) · Empty text · Text too long (>500 chars) · Model busy (queue full).
 Limits above are proposals — confirm with the team.
 
 ## Scope (MVP for deadline)
-In: record/upload, quality check, generate with model choice, loading with real stages, result with metrics, download, rating, error states, About page with real data.
+In: record/upload, quality check, generate with model choice, generating state with real stages, result with metrics, download, rating, error states, About page with real data.
 Out (future): speech-recognition practice mode, PPTX import, per-sentence regeneration, LMS integration, mobile layouts (breakpoints documented only).
 
 ## Rubric map (Deep Learning)

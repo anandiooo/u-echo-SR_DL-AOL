@@ -66,3 +66,8 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# Course documents and Office temporary files: keep them on your computer
+*.doc
+*.docx
+~$*

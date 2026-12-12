@@ -1,4 +1,4 @@
-"""TEMPORARY voice model, until the final one is ready. Delete this folder when replacing it.
+"""The team's current voice model, until the final one is ready. Delete this folder then.
 
 The team's checkpoint converts one voice into another and cannot read text, so:
 text -> Kokoro (ready-made TTS) -> our generator -> HiFi-GAN (ready-made vocoder).
@@ -17,13 +17,12 @@ import torch.nn.functional as F
 import torchaudio.functional as AF
 from torch import nn
 
+from models import common
+from models.common import DEVICE
+
 BUNDLE = Path(__file__).with_name("temp-vc.pt")
-PRETRAINED = Path(__file__).parent.parent / "pretrained"  # ready-made models, downloaded once
-DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 RATE, HOP, N_FFT, MELS = 22050, 256, 1024, 80
-SPEECH_RATE = 16000  # HuBERT and the speaker check
-TTS_RATE = 24000
-TTS_VOICE = "af_heart"
+SPEECH_RATE = 16000  # HuBERT
 
 
 class SqueezeExcite(nn.Module):
@@ -119,10 +118,7 @@ class TempModel:
     is_stub = False
 
     def __init__(self, generator: str) -> None:
-        from kokoro import KPipeline
-        from speechbrain.inference.speaker import EncoderClassifier
         from speechbrain.inference.vocoders import HIFIGAN
-        from speechbrain.utils.fetching import LocalStrategy
         from transformers import HubertModel
 
         if not BUNDLE.exists():
@@ -134,18 +130,11 @@ class TempModel:
         self.generator = Generator().to(DEVICE).eval()
         self.generator.load_state_dict(bundle[generator])
 
-        # COPY: making symlinks needs admin rights on Windows.
-        options = {"run_opts": {"device": DEVICE}, "local_strategy": LocalStrategy.COPY}
         self.vocoder = HIFIGAN.from_hparams(
-            "speechbrain/tts-hifigan-libritts-22050Hz",
-            savedir=str(PRETRAINED / "hifigan"),
-            **options,
-        )
-        self.judge = EncoderClassifier.from_hparams(
-            "speechbrain/spkrec-ecapa-voxceleb", savedir=str(PRETRAINED / "ecapa"), **options
+            "speechbrain/tts-hifigan-libritts-22050Hz", **common.speechbrain_options("hifigan")
         )
         self.hubert = HubertModel.from_pretrained("facebook/hubert-base-ls960").to(DEVICE).eval()
-        self.tts = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M", device=DEVICE)
+        common.load()
         self.filters = torch.tensor(
             librosa.filters.mel(sr=RATE, n_fft=N_FFT, n_mels=MELS, fmin=0, fmax=8000),
             device=DEVICE,
@@ -164,21 +153,12 @@ class TempModel:
         mel = (mel - self.stats["mean"][:, None]) / self.stats["std"][:, None]
         return self.encoder(mel[None])[0].cpu().numpy()
 
-    @torch.inference_mode()
     def voiceprint(self, wav: np.ndarray) -> np.ndarray:
-        """Separate, ready-made speaker model, so our encoder does not mark its own work."""
-        audio = AF.resample(torch.tensor(wav), RATE, SPEECH_RATE)
-        return self.judge.encode_batch(audio[None].to(DEVICE)).flatten().cpu().numpy()
+        return common.voiceprint(wav, RATE)
 
     @torch.inference_mode()
     def generate_mel(self, text: str, embedding: np.ndarray, progress) -> torch.Tensor:
-        progress(0.0)
-        parts = []
-        for result in self.tts(text, voice=TTS_VOICE):
-            if result.audio is not None:
-                parts.append(result.audio)
-            progress(0.3)
-        speech = AF.resample(torch.cat(parts).to(DEVICE), TTS_RATE, RATE)
+        speech = common.speak(text, RATE, progress)
         frames = speech.numel() // HOP
 
         pitch = self._pitch(speech.cpu().numpy(), frames)

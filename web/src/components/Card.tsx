@@ -28,15 +28,19 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`flex min-w-0 flex-col gap-12 rounded-lg ${roomy ? 'p-24 tablet:p-32' : 'p-24'} ${tints[tint]} ${className}`}
+      className={`flex min-w-0 flex-col gap-16 rounded-lg ${roomy ? 'p-24 tablet:p-32' : 'p-24'} ${tints[tint]} ${className}`}
     >
-      {overline && (
-        <p className={`type-label-sm ${tint === 'surface' ? 'text-accent' : 'text-primary'}`}>
-          {overline}
-        </p>
+      {(overline || title || body) && (
+        <div className="flex flex-col gap-8">
+          {overline && (
+            <p className={`type-label-sm ${tint === 'surface' ? 'text-accent' : 'text-primary'}`}>
+              {overline}
+            </p>
+          )}
+          {title && <h3 className="type-heading-3">{title}</h3>}
+          {body && <p className="type-body text-secondary">{body}</p>}
+        </div>
       )}
-      {title && <h3 className="type-heading-3">{title}</h3>}
-      {body && <p className="type-body text-secondary">{body}</p>}
       {children}
     </div>
   );

@@ -1,27 +1,33 @@
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
+import { Brand } from './Brand';
 import { ButtonLink } from './Button';
 import { Logo } from './Logo';
-
-const link = 'type-body text-secondary hover:text-primary';
 
 export function Nav() {
   return (
     <nav
       aria-label="Main"
-      className="flex flex-wrap items-center justify-between gap-x-24 gap-y-12 py-32"
+      className="flex flex-wrap items-center justify-between gap-x-8 gap-y-12 pt-32"
     >
-      <Link to="/" aria-label="echo home" className="rounded-sm">
-        <Logo />
-      </Link>
-      <div className="order-last flex w-full gap-24 tablet:order-none tablet:ml-auto tablet:w-auto tablet:gap-40">
-        <Link to="/#how" className={link}>
-          How it works
+      <div className="flex items-center gap-12">
+        <Link to="/" aria-label="echo home" className="rounded-sm">
+          <Logo />
         </Link>
-        <Link to="/about" className={link}>
-          About the model
-        </Link>
+        <p className="type-body-sm hidden border-l pl-12 text-secondary tablet:block">
+          AI voice cloner
+        </p>
       </div>
-      <ButtonLink to="/#try" label="Try it" variant="strong" />
+      <div className="flex items-center gap-12 tablet:gap-40">
+        <NavLink
+          to="/about"
+          className={({ isActive }) =>
+            `type-body rounded-sm py-8 hover:text-primary ${isActive ? 'text-primary' : 'text-secondary'}`
+          }
+        >
+          What is <Brand />?
+        </NavLink>
+        <ButtonLink to="/#try" label="Try it" variant="strong" />
+      </div>
     </nav>
   );
 }

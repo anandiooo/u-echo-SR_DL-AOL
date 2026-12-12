@@ -1,4 +1,4 @@
-// Decorative hero bars from Figma (nodes 6:2 and 6:42), as a share of the tallest bar.
+// Sample bars for the /components page only. Never shown as a real recording.
 const scale = (bars: number[]) => Float32Array.from(bars, (b) => b / 88);
 
 export const heroOriginal = scale([

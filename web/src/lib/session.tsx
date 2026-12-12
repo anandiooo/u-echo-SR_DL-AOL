@@ -1,7 +1,16 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import { api } from './api';
 import { AppError } from './errors';
-import type { ModelInfo, NoiseLevel } from './types';
+import type { ModelInfo, NoiseLevel, Rating } from './types';
 
 export interface Voice {
   id: string;
@@ -10,15 +19,23 @@ export interface Voice {
   audio: Blob;
   /** Object URL of `audio`, for playback. */
   url: string;
-  peaks: Float32Array;
+  /** null when this browser can't draw the file. */
+  peaks: Float32Array | null;
 }
 
 export interface Run {
   jobId: string;
   text: string;
+  /** Kept here so it survives opening another step. */
+  rating?: Rating;
 }
 
+export type StepNumber = 1 | 2 | 3;
+
 interface Session {
+  /** The open step of the studio card. */
+  step: StepNumber;
+  setStep: (step: StepNumber) => void;
   voice: Voice | null;
   setVoice: (voice: Voice | null) => void;
   text: string;
@@ -28,9 +45,11 @@ interface Session {
   setModel: (id: string) => void;
   modelLabel: (id: string) => string;
   loadModels: () => void;
-  runs: Run[];
-  /** Queue a job for the current voice and remember its text. Returns the job id. */
-  generate: (text: string, model: string, noise?: NoiseLevel) => Promise<string>;
+  /** The job shown in step 3. */
+  run: Run | null;
+  setRun: Dispatch<SetStateAction<Run | null>>;
+  /** Queue a job for the current voice and open step 3. */
+  generate: (text: string, model: string, noise?: NoiseLevel) => Promise<void>;
 }
 
 const voiceGone = () =>
@@ -43,7 +62,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [text, setText] = useState('');
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [model, setModel] = useState('');
-  const [runs, setRuns] = useState<Run[]>([]);
+  const [step, setStep] = useState<StepNumber>(1);
+  const [run, setRun] = useState<Run | null>(null);
   const [modelLoads, setModelLoads] = useState(0);
 
   useEffect(() => {
@@ -71,6 +91,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Session>(
     () => ({
+      step,
+      setStep,
       voice,
       setVoice,
       text,
@@ -80,7 +102,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setModel,
       modelLabel: (id) => models.find((m) => m.id === id)?.label ?? id,
       loadModels: () => setModelLoads((n) => n + 1),
-      runs,
+      run,
+      setRun,
       generate: async (runText, runModel, noise = 0) => {
         if (!voice) throw voiceGone();
         const send = (voice_id: string) =>
@@ -91,11 +114,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setVoice((v) => (v === voice ? { ...voice, id: again.voice_id } : v));
           return send(again.voice_id);
         });
-        setRuns((r) => [...r, { jobId: job_id, text: runText }]);
-        return job_id;
+        setRun({ jobId: job_id, text: runText });
+        setStep(3);
       },
     }),
-    [voice, text, models, model, runs],
+    [step, voice, text, models, model, run],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+/** Only one recording plays at a time. */
+let current: HTMLAudioElement | null = null;
+
 /** Plays one audio URL and reports real playback progress. */
 export function usePlayer(url: string | undefined) {
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -23,6 +26,8 @@ export function usePlayer(url: string | undefined) {
       setPlaying(false);
     };
     el.onplay = () => {
+      if (current !== el) current?.pause();
+      current = el;
       setPlaying(true);
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(tick);

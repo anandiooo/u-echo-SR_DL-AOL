@@ -8,6 +8,34 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-anchor: none; /* glideToCenter steers the scroll while the card changes size */
+    scrollbar-gutter: stable;
+  }
+  p {
+    text-wrap: pretty; /* no single word left on the last line */
+  }
+  /* Slim rounded scrollbar: just a thumb, no track or arrows. */
+  ::-webkit-scrollbar {
+    width: var(--space-12);
+    height: var(--space-12);
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: var(--space-4) solid transparent;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--color-text-secondary) 45%, transparent) content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-text-secondary);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--color-text-secondary) 45%, transparent) transparent;
+    }
   }
   body {
     @apply type-body bg-page text-primary;
@@ -16,8 +44,58 @@
     outline: 3px solid var(--color-action-primary);
     outline-offset: 3px;
   }
+  .button-label-small {
+    transform: translateY(1px);
+  }
+  .brand-texture {
+    position: absolute;
+    z-index: -1;
+    top: -160px;
+    left: 61%;
+    max-width: none;
+  }
   .on-dark :focus-visible {
     outline-color: var(--color-wave-ai);
+  }
+  /* Everything you can press reacts the same way. */
+  a,
+  button,
+  [role='option'],
+  textarea {
+    transition:
+      color var(--motion-fast) var(--ease-out),
+      background-color var(--motion-fast) var(--ease-out),
+      border-color var(--motion-fast) var(--ease-out),
+      opacity var(--motion-fast) var(--ease-out),
+      text-underline-offset var(--motion-fast) var(--ease-out),
+      translate var(--motion-fast) var(--ease-out),
+      scale var(--motion-base) var(--ease-spring);
+  }
+  @media (hover: hover) {
+    .motion-lift:not(:disabled):hover {
+      translate: 0 -2px;
+    }
+    .motion-grow:not(:disabled):hover {
+      scale: 1.06;
+    }
+  }
+  a:active,
+  button:not(:disabled):active {
+    translate: 0 0;
+    scale: 0.95;
+  }
+  /* Content below the fold slides up as it scrolls in. No fade, so text at the edge stays readable. */
+  @keyframes reveal {
+    from {
+      translate: 0 var(--space-64);
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 200px;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     html {

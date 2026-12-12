@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
+import { Brand } from '../components/Brand';
 import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
 import { DataTable } from '../components/DataTable';
+import { Disclosure } from '../components/Disclosure';
+import { TextLink } from '../components/TextLink';
 import json from '../data/experiments.json';
 
 type Value = string | number | null;
@@ -18,46 +21,38 @@ interface Experiments {
     | 'embedding_dim'
     | 'mel_bins'
     | 'framework'
-    | 'loss'
     | 'optimizer'
     | 'learning_rate'
     | 'batch_size'
     | 'epochs'
-    | 'params_trainable_m'
-    | 'params_total_m',
+    | 'seed'
+    | 'params_generator_m'
+    | 'params_discriminator_m'
+    | 'params_encoder_m'
+    | 'why_settings',
     Value
   >;
-  experiments: (Record<'change' | 'secs' | 'mcd' | 'val_loss' | 'train_time', Value> & {
-    run: string;
-    highlight?: boolean;
-  })[];
-  analysis: {
-    loss_curve: { train: number[]; validation: number[] };
-    best_epoch: number | null;
-    fit: Value;
-    best_model: Value;
-    failures: { percent: Value; name: string; detail: string }[];
-  };
+  runs: Record<'run' | 'change' | 'val_mcd' | 'val_loss' | 'secs' | 'train_min', Value>[];
+  experiments: Record<
+    'run' | 'change' | 'why' | 'secs' | 'mcd' | 'val_loss' | 'train_time',
+    Value
+  >[];
+  curves: { stage2_starts: number; series: { name: string; values: number[] }[] };
+  judge: Record<'audio' | 'target' | 'source' | 'closer', Value>[];
+  errors: { speaker: string; pairs: number; mcd: number; margin: number; closer: number }[];
+  failures: { percent: Value; name: string; detail: string }[];
   real_world: Record<'seconds_per_sentence' | 'rtf' | 'peak_vram_gb' | 'model_size_mb', Value> & {
     robustness: { condition: string; secs: Value; mcd: Value; verdict: Value }[];
+    user_testing: Record<'testers' | 'finished_alone' | 'average_rating' | 'main_feedback', Value>;
   };
   team: { name: Value; role: string }[];
   links: Record<string, string | null>;
 }
 
 const data = json as unknown as Experiments;
-const { dataset, model, analysis, real_world: real } = data;
+const { dataset, model, real_world: real } = data;
 
-const fill = (value: Value, unit = '') => `${value ?? '[fill]'}${unit}`;
-
-const rubric = [
-  ['20%', 'Data & experiments', '§02, §04'],
-  ['20%', 'Model', '§03'],
-  ['20%', 'Analysis', '§05'],
-  ['15%', 'Real-world fit', '§06'],
-  ['15%', 'App', 'Live demo'],
-  ['10%', 'AI usage', '§07'],
-];
+const fill = (value: Value, unit = '') => (value === null ? '[fill]' : `${value}${unit}`);
 
 interface SectionProps {
   number: string;
@@ -67,21 +62,27 @@ interface SectionProps {
 }
 
 const Section = ({ number, chip, title, children }: SectionProps) => (
-  <section className="flex flex-col gap-24" aria-labelledby={`s${number}`}>
-    <div className="flex items-center gap-12">
-      <span className="type-label text-accent">{number}</span>
-      <Chip>{chip}</Chip>
+  <section className="reveal flex flex-col gap-32" aria-labelledby={`s${number}`}>
+    <div className="flex flex-col gap-12">
+      <div className="flex items-center gap-12">
+        <span className="type-chip text-accent">{number}</span>
+        <Chip>{chip}</Chip>
+      </div>
+      <h2 id={`s${number}`} className="type-heading-2">
+        {title}
+      </h2>
     </div>
-    <h2 id={`s${number}`} className="type-heading-2">
-      {title}
-    </h2>
-    {children}
+    <div className="flex flex-col gap-24">{children}</div>
   </section>
 );
 
+/** At two columns, an odd last card takes the full row instead of leaving a hole. */
+const fillRow =
+  'tablet:[&>:last-child:nth-child(odd)]:col-span-2 desktop:[&>:last-child:nth-child(odd)]:col-span-1';
+
 const gridCols = {
   2: 'desktop:grid-cols-2',
-  3: 'tablet:grid-cols-2 desktop:grid-cols-3',
+  3: `tablet:grid-cols-2 desktop:grid-cols-3 ${fillRow}`,
   4: 'tablet:grid-cols-2 desktop:grid-cols-4',
 };
 
@@ -90,7 +91,7 @@ const Grid = ({ cols, children }: { cols: keyof typeof gridCols; children: React
 );
 
 const Bullets = ({ items }: { items: string[] }) => (
-  <ul className="flex list-inside list-disc flex-col gap-12">
+  <ul className="flex max-w-intro list-disc flex-col gap-12 pl-16">
     {items.map((item) => (
       <li key={item}>{item}</li>
     ))}
@@ -99,8 +100,10 @@ const Bullets = ({ items }: { items: string[] }) => (
 
 const Stat = ({ value, label }: { value: string; label: string }) => (
   <Card>
-    <p className="type-heading-2 break-words text-accent">{value}</p>
-    <p className="type-body-sm text-secondary">{label}</p>
+    <div className="flex flex-col gap-4">
+      <p className="type-heading-2 break-words text-accent">{value}</p>
+      <p className="type-body-sm text-secondary">{label}</p>
+    </div>
   </Card>
 );
 
@@ -110,7 +113,7 @@ function Shares({ name, shares }: { name: string; shares: Share }) {
   const known = entries.every(([, v]) => v !== null);
   const colors = ['bg-action-primary', 'bg-muted', 'bg-action-strong'];
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-8">
       <p className="type-label-sm">{name}</p>
       <div className="flex h-16 overflow-hidden rounded-sm border bg-page">
         {known &&
@@ -150,52 +153,54 @@ const FlowRow = ({ blocks }: { blocks: Block[] }) => (
   </ol>
 );
 
-function LossChart() {
-  const { train, validation } = analysis.loss_curve;
-  if (train.length < 2 || validation.length < 2) {
-    return (
-      <p className="flex min-h-textarea flex-1 items-center justify-center rounded-md bg-page p-24 text-center text-secondary">
-        [fill] The loss curve appears here once the training logs are in.
-      </p>
-    );
-  }
-  const all = [...train, ...validation];
-  const max = Math.max(...all);
-  const min = Math.min(...all);
-  const last = Math.max(train.length, validation.length) - 1;
-  const x = (i: number) => (i / last) * 540;
-  const points = (values: number[]) =>
-    values.map((v, i) => `${x(i)},${200 - ((v - min) / (max - min || 1)) * 190}`).join(' ');
-  const line = { fill: 'none', strokeWidth: 2 };
+/** One measurement over all epochs. Each chart has its own scale, so only compare the shapes. */
+function Curve({ name, values }: { name: string; values: number[] }) {
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const x = (i: number) => (i / (values.length - 1)) * 540;
+  const y = (v: number) => 195 - ((v - min) / (max - min || 1)) * 185;
+  const first = values[0].toFixed(2);
+  const last = values[values.length - 1].toFixed(2);
   return (
-    <>
-      <svg viewBox="0 0 540 205" role="img" aria-label="Train and validation loss per epoch">
+    <figure className="flex flex-col gap-8 rounded-lg border bg-surface p-24 shadow-sm">
+      <figcaption className="flex flex-wrap justify-between gap-x-12 gap-y-4">
+        <span className="type-label">{name}</span>
+        <span className="type-body-sm text-secondary">
+          {first} → {last}
+        </span>
+      </figcaption>
+      <svg
+        viewBox="0 0 540 205"
+        role="img"
+        aria-label={`${name} over ${values.length} epochs, from ${first} to ${last}`}
+      >
         <path d="M0 0V204H540" fill="none" stroke="var(--color-border-default)" />
-        {analysis.best_epoch !== null && (
-          <path
-            d={`M${x(analysis.best_epoch - 1)} 0V204`}
-            stroke="var(--color-text-accent)"
-            strokeDasharray="4 4"
-          />
-        )}
-        <polyline points={points(train)} stroke="var(--color-text-primary)" {...line} />
-        <polyline points={points(validation)} stroke="var(--color-text-accent)" {...line} />
+        <path
+          d={`M${x(data.curves.stage2_starts - 1)} 0V204`}
+          stroke="var(--color-text-secondary)"
+          strokeDasharray="4 4"
+        />
+        <polyline
+          points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
+          fill="none"
+          stroke="var(--color-text-accent)"
+          strokeWidth={3}
+        />
       </svg>
-      <p className="type-body-sm flex flex-wrap gap-24">
-        <span>━ train</span>
-        <span className="text-accent">━ validation</span>
-        <span className="text-accent">┆ best checkpoint · epoch {fill(analysis.best_epoch)}</span>
+      <p className="type-body-sm flex justify-between text-secondary" aria-hidden>
+        <span>Epoch 1</span>
+        <span>Epoch {values.length}</span>
       </p>
-    </>
+    </figure>
   );
 }
+
+const rows = (cells: ReactNode[][]) => cells.map((c) => ({ cells: c }));
 
 function ProjectLink({ name }: { name: string }) {
   const url = data.links[name];
   return url ? (
-    <a href={url} className="type-label-sm underline underline-offset-4">
-      {name} →
-    </a>
+    <TextLink href={url}>{name} →</TextLink>
   ) : (
     <span className="type-label-sm text-secondary">{name} · [fill]</span>
   );
@@ -203,228 +208,453 @@ function ProjectLink({ name }: { name: string }) {
 
 export default function About() {
   return (
-    <main className="flex flex-col gap-64 tablet:gap-96">
-      <header className="flex flex-col gap-24">
-        <Chip variant="accent">About the model · Deep Learning (COMP6826001)</Chip>
+    <main className="flex flex-col gap-48 tablet:gap-96">
+      <header className="animate-rise flex flex-col gap-24">
         <h1 className="type-display">
-          How echo learns <br className="hidden tablet:inline" />
-          to sound like you.
+          What is <Brand />?
         </h1>
-        <p className="type-body-lg text-secondary">
-          The problem, data, model, experiments and results behind echo. Values marked [fill] come
-          from our training logs.
+        <p className="type-body-lg max-w-intro text-secondary">
+          <Brand /> is an AI voice cloner. Record up to a minute of your voice, type a sentence, and
+          hear it back in your own voice. Here is how it works, and how well. [fill] means we have
+          not measured or confirmed it yet.
         </p>
-        <Card title="Where each rubric item lives">
-          <ul className="grid grid-cols-2 gap-12 tablet:grid-cols-3 desktop:grid-cols-6 desktop:gap-24">
-            {rubric.map(([percent, name, where]) => (
-              <li key={name} className="flex flex-col gap-4 rounded-md bg-page px-16 py-12">
-                <span className="type-heading-3 text-accent">{percent}</span>
-                <span className="type-label">{name}</span>
-                <span className="type-body-sm text-secondary">{where}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
       </header>
 
-      <Section
-        number="01"
-        chip="Rubric · Problem & users"
-        title="Edit narration like you edit text"
-      >
+      <Section number="01" chip="Problem & users" title="Edit narration like you edit text">
         <Grid cols={3}>
-          <Card tint="highlight" overline="Persona" title="Bu Rina, 38">
-            <p>Lecturer. Updates ~20 lecture videos every semester, no time for audio editing.</p>
-            <p className="type-quote">
-              “I only changed one number on a slide, but I had to re-record 10 minutes.”
+          <Card tint="highlight" overline="Example user" title="Bu Rina, 38, lecturer">
+            <p>“I only changed one number on a slide, but I had to re-record 10 minutes.”</p>
+          </Card>
+          <Card title="The fix">
+            <p>
+              Record once, then retype a sentence instead of recording it again. Made for short
+              fixes in English narration.
             </p>
           </Card>
-          <Card overline="Problem">
-            <Bullets
-              items={[
-                'Audio can’t be edited — one changed number means re-recording the segment.',
-                'So old videos stay outdated and sound inconsistent.',
-              ]}
-            />
-          </Card>
-          <Card overline="Why deep learning">
-            <Bullets
-              items={[
-                'Copying a voice from 10 seconds needs a learned speaker embedding.',
-                'Natural new speech needs a generative model.',
-              ]}
-            />
+          <Card title="Why deep learning">
+            <p>
+              It has to learn a voice from under a minute of speech, then say something that was
+              never recorded.
+            </p>
           </Card>
         </Grid>
       </Section>
 
-      <Section number="02" chip="Rubric · Data & experiments 20%" title="The data">
+      <Section number="02" chip="Data" title="What it learns from">
         <Grid cols={4}>
-          <Stat value={fill(dataset.name)} label="dataset" />
+          <Stat value={fill(dataset.name)} label="read audiobooks, part used to be confirmed" />
           <Stat value={fill(dataset.hours, ' h')} label="total audio" />
           <Stat value={fill(dataset.speakers)} label="speakers" />
           <Stat value={fill(dataset.sample_rate_khz, ' kHz')} label="sample rate" />
         </Grid>
-        <Grid cols={2}>
-          <Card title="Distribution">
-            <Shares name="Gender" shares={dataset.gender} />
-            <Shares name="Accent" shares={dataset.accent} />
-          </Card>
-          <Card title="Quality & preprocessing">
-            <ol className="flex flex-col gap-12">
-              {[
-                'Remove clips with noise, music, or clipping (SNR filter)',
-                `Resample to ${fill(dataset.sample_rate_khz)} kHz, mono, loudness-normalized`,
-                `Trim silence, keep clips ${fill(dataset.clip_min_s)}–${fill(dataset.clip_max_s)} s`,
-              ].map((step, i) => (
-                <li key={step} className="flex items-center gap-12">
-                  <span className="type-label-sm flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted">
-                    {i + 1}
-                  </span>
-                  {step}
-                </li>
-              ))}
-            </ol>
-          </Card>
-        </Grid>
-        <Card>
-          <Shares
-            name="Train / val / test — split by speaker, so test voices are never seen in training"
-            shares={dataset.split}
-          />
-        </Card>
-      </Section>
-
-      <Section number="03" chip="Rubric · Model 20%" title="The model">
-        <Card title="Architecture">
+        <Card title="Preparation">
           <FlowRow
             blocks={[
-              ['Voice sample', '10–30 s', 'plain'],
-              ['Speaker encoder', 'pretrained · frozen', 'frozen'],
-              ['Voice embedding', fill(model.embedding_dim, '-d'), 'data'],
+              ['Clean', '[fill]', 'plain'],
+              ['Convert', `${fill(dataset.sample_rate_khz)} kHz mono`, 'plain'],
+              ['Spectrogram', `${fill(model.mel_bins)} bands, log scale`, 'plain'],
+              ['Normalize', 'each band', 'plain'],
+              ['Cut', '2-second pieces', 'plain'],
+            ]}
+          />
+        </Card>
+        <Disclosure
+          title="More about the data"
+          note="Split, distribution, quality, bias and limits"
+        >
+          <Grid cols={3}>
+            <Shares name="Train / val / test split" shares={dataset.split} />
+            <Shares name="Gender" shares={dataset.gender} />
+            <Shares name="Accent" shares={dataset.accent} />
+          </Grid>
+          <DataTable
+            caption="More about the data"
+            columns={['Question', 'Answer']}
+            rows={rows([
+              ['Target', 'The recording’s own spectrogram, so no written labels are needed'],
+              ['Clip length', `${fill(dataset.clip_min_s)} to ${fill(dataset.clip_max_s)} s`],
+              ['Test speakers kept out of training?', '[fill]'],
+              ['Quality, missing or broken files', '[fill]'],
+              ['Bias', 'English audiobook readers. Indonesian accents are likely rare'],
+              [
+                'Limits',
+                'Reading a book is not like lecturing, and laptop microphones are noisier',
+              ],
+            ])}
+          />
+        </Disclosure>
+      </Section>
+
+      <Section number="03" chip="Model" title="How it copies a voice">
+        <Card>
+          <p className="max-w-intro">
+            Our model changes one voice into another. It cannot read text, so a ready-made model
+            says the sentence first. Green parts are ours, gray parts are ready-made.
+          </p>
+          <FlowRow
+            blocks={[
+              ['Your recording', '30 s – 1 min', 'plain'],
+              ['Voice encoder', 'from our training run', 'ours'],
+              ['Voice embedding', fill(model.embedding_dim, ' numbers'), 'data'],
             ]}
           />
           <FlowRow
             blocks={[
               ['Text', 'English', 'plain'],
-              ['Our generator', 'trained by us', 'ours'],
-              ['Mel-spectrogram', fill(model.mel_bins, ' bins'), 'data'],
-              ['Vocoder', 'pretrained · frozen', 'frozen'],
+              ['Kokoro', 'says the text', 'frozen'],
+              ['HuBERT + pitch', 'what is said', 'frozen'],
+              ['Our generator', 'adds your voice', 'ours'],
+              ['Spectrogram', fill(model.mel_bins, ' bands'), 'data'],
+              ['HiFi-GAN', 'makes sound', 'frozen'],
               ['Audio', '.wav', 'plain'],
             ]}
           />
         </Card>
-        <DataTable
-          caption="Training settings"
-          columns={['Setting', 'Value']}
-          rows={[
-            ['Framework', fill(model.framework)],
-            ['Loss', fill(model.loss)],
-            ['Optimizer', fill(model.optimizer)],
-            ['Learning rate', fill(model.learning_rate)],
-            ['Batch size', fill(model.batch_size)],
-            ['Epochs', fill(model.epochs)],
-            [
-              'Parameters',
-              `${fill(model.params_trainable_m)} M trainable / ${fill(model.params_total_m)} M total`,
-            ],
-          ].map((cells) => ({ cells }))}
-        />
+        <Disclosure title="Inside our model" note="Layers and activation functions">
+          <DataTable
+            caption="Inside our model"
+            columns={['Part', 'How it works', 'Parameters']}
+            rows={rows([
+              [
+                'Generator',
+                'Eight dilated convolution blocks. AdaIN layers add the voice embedding in each one. GELU and GLU activations',
+                fill(model.params_generator_m, ' M'),
+              ],
+              [
+                'Voice encoder',
+                'Convolution blocks, then attention that picks the useful moments. SiLU activation',
+                fill(model.params_encoder_m, ' M'),
+              ],
+              [
+                'Discriminator',
+                'Training only. Tells real spectrograms from generated ones, to avoid blurry sound',
+                fill(model.params_discriminator_m, ' M'),
+              ],
+            ])}
+          />
+        </Disclosure>
+        <Disclosure
+          title="Training settings"
+          note="Loss, optimizer, learning rate, batch size, epochs"
+        >
+          <DataTable
+            caption="Training settings"
+            columns={['Setting', 'Value']}
+            rows={rows([
+              ['Framework', fill(model.framework)],
+              [
+                'Loss (weight)',
+                'Mel (10), cepstral (5), voice (3, stage 2 only), change over time (2), feature matching (2), contour (1.5), frequency band (1), voiced or not (0.5), adversarial (0.125)',
+              ],
+              ['Optimizer', fill(model.optimizer)],
+              ['Learning rate', fill(model.learning_rate)],
+              ['Batch size', fill(model.batch_size)],
+              ['Epochs', fill(model.epochs)],
+              ['Random seed', fill(model.seed)],
+              ['Why these settings', fill(model.why_settings)],
+            ])}
+          />
+        </Disclosure>
+        <Disclosure
+          title="Ready-made models"
+          note="What they learned, why we use them and their limits. None are fine-tuned"
+        >
+          <DataTable
+            caption="Ready-made models"
+            columns={['Model', 'What it learned', 'Why we use it', 'Limit']}
+            rows={rows([
+              [
+                'Kokoro-82M',
+                'To read text aloud',
+                'Says the typed text',
+                'Its rhythm and accent stay in the result',
+              ],
+              [
+                'HuBERT base',
+                'To predict hidden parts of speech, from 960 h of LibriSpeech',
+                'Layer 9 captures what is said',
+                'Can keep some of the first voice',
+              ],
+              [
+                'HiFi-GAN',
+                'To turn spectrograms into audio, from LibriTTS',
+                'Makes the final sound',
+                'Cannot repair a bad spectrogram',
+              ],
+              [
+                'ECAPA-TDNN',
+                'To recognize speakers, from VoxCeleb',
+                'Scores how alike two voices are',
+                'A score, not a human opinion',
+              ],
+              [
+                'kNN-VC',
+                'WavLM learned to predict hidden parts of speech. kNN-VC swaps its features for the closest ones in your recording',
+                'Our comparison, and the app’s default for now',
+                'Not trained by us, and weaker with little speech',
+              ],
+            ])}
+          />
+        </Disclosure>
       </Section>
 
-      <Section number="04" chip="Rubric · Data & experiments 20%" title="Experiments">
+      <Section number="04" chip="Experiments" title="What we tried">
+        <p>We change one thing at a time, to see what makes the result sound more like the user.</p>
         <DataTable
-          caption="Experiment results"
-          columns={['Run', 'What changed', 'SECS ↑', 'MCD ↓', 'Val loss', 'Train time']}
-          rows={data.experiments.map((e) => ({
-            highlight: e.highlight,
-            cells: [
-              e.run,
-              ...[e.change, e.secs, e.mcd, e.val_loss, e.train_time].map((v) => fill(v)),
-            ],
-          }))}
+          caption="Experiments"
+          columns={['Run', 'What changes', 'SECS ↑', 'MCD ↓', 'Val loss ↓', 'Train time']}
+          rows={rows([
+            ...data.runs.map((r) => [
+              r.run,
+              r.change,
+              fill(r.secs),
+              fill(r.val_mcd, ' dB'),
+              Number(r.val_loss).toFixed(3),
+              fill(r.train_min, ' min'),
+            ]),
+            ...data.experiments.map((e) =>
+              [e.run, e.change, e.secs, e.mcd, e.val_loss, e.train_time].map((v) => fill(v)),
+            ),
+          ])}
         />
-      </Section>
-
-      <Section number="05" chip="Rubric · Analysis 20%" title="What the results tell us">
-        <Grid cols={2}>
-          <Card title="Train vs validation loss — Exp 2">
-            <LossChart />
-          </Card>
-          <div className="flex flex-col gap-16">
-            <Card title="Over- or underfitting?" body={fill(analysis.fit)} />
-            <Card title="Which model is best, and why?" body={fill(analysis.best_model)} />
-          </div>
-        </Grid>
-        <Card title="Error analysis — where it fails">
-          <Grid cols={4}>
-            {analysis.failures.map((f) => (
-              <div key={f.name} className="flex flex-col gap-4 rounded-md bg-page p-16">
-                <span className="type-heading-3 text-accent">{fill(f.percent, '%')}</span>
-                <span className="type-label">{f.name}</span>
-                <span className="type-body-sm text-secondary">{f.detail}</span>
-              </div>
-            ))}
-          </Grid>
-        </Card>
-      </Section>
-
-      <Section
-        number="06"
-        chip="Rubric · Real-world fit 15%"
-        title="Does it work in the real world?"
-      >
-        <Grid cols={4}>
-          <Stat value={fill(real.seconds_per_sentence, ' s')} label="avg. time per sentence" />
-          <Stat value={fill(real.rtf)} label="real-time factor (RTF)" />
-          <Stat value={fill(real.peak_vram_gb, ' GB')} label="peak VRAM, RTX 4060" />
-          <Stat value={fill(real.model_size_mb, ' MB')} label="model size on disk" />
-        </Grid>
-        <h3 className="type-heading-3">Robustness</h3>
-        <DataTable
-          caption="Robustness by sample condition"
-          columns={['Sample condition', 'SECS ↑', 'MCD ↓', 'Verdict']}
-          rows={real.robustness.map((r) => ({
-            cells: [r.condition, fill(r.secs), fill(r.mcd), fill(r.verdict)],
-          }))}
-        />
-        <Card tint="highlight" title="Known limitations">
+        <Disclosure title="How to read the scores" note="SECS, MCD and where the numbers come from">
           <Bullets
             items={[
-              `Not real-time: ~${fill(real.seconds_per_sentence)} s per sentence on a laptop GPU.`,
-              'English only.',
-              'Quality drops with noisy or very short samples (see table).',
+              'SECS: how alike two voices are, scored by a model we did not train with. Higher is better. From 15 test pairs.',
+              'MCD: how far the sound is from the real recording. Lower is better. Measured when rebuilding a recording, not when changing its voice.',
+              'Stages 1 and 2 show the last epoch, which was also the best one.',
             ]}
           />
-        </Card>
+        </Disclosure>
       </Section>
 
-      <Section number="07" chip="Rubric · AI usage 10%" title="Responsible AI & AI usage">
+      <Section number="05" chip="Analysis" title="What we found">
+        <Card tint="highlight" title="Our model fooled its own judge">
+          <p className="max-w-intro">
+            The voice encoder used in training scores the result 0.98 out of 1. A separate model
+            gives 0.35, almost the same as the 0.34 for the voice we started from. So it does not
+            really copy the voice yet, and we only trust the separate score.
+          </p>
+        </Card>
+        <DataTable
+          caption="Our model compared with a ready-made one, scored by ECAPA on 15 test pairs"
+          columns={['Audio', 'Like the target ↑', 'Like the original ↓', 'Closer to target']}
+          rows={rows(data.judge.map((j) => [j.audio, j.target, j.source, j.closer]))}
+        />
         <Grid cols={2}>
-          <Card title="Using voices responsibly">
+          {data.curves.series.slice(0, 2).map((c) => (
+            <Curve key={c.name} {...c} />
+          ))}
+        </Grid>
+        <Grid cols={3}>
+          <Card title="Overfitting">
+            <p>No sign of it. Validation loss was lowest in the last epoch of both stages.</p>
+          </Card>
+          <Card title="Effect of stage 2">
+            <p>
+              Almost none. MCD stayed at 2.91 dB. Losses jump when it starts (dashed line), then
+              recover.
+            </p>
+          </Card>
+          <Card title="Trade-off">
+            <p>
+              kNN-VC copies voices better, but needs WavLM, a far larger model. Ours has only
+              3.3&nbsp;M parameters.
+            </p>
+          </Card>
+        </Grid>
+        <Disclosure
+          title="More training curves"
+          note="Training and validation metrics, and stability"
+        >
+          <Grid cols={2}>
+            {data.curves.series.slice(2).map((c) => (
+              <Curve key={c.name} {...c} />
+            ))}
+          </Grid>
+          <p className="max-w-intro">
+            Training did not collapse. But in stage 1 the discriminator’s loss fell from 0.38 to
+            0.08, so it was winning, which can leave the generator with less to learn from. Each
+            chart has its own scale, so compare shapes, not heights.
+          </p>
+        </Disclosure>
+        <Disclosure
+          title="Error analysis"
+          note="Failures group by voice: two of the six target speakers failed every time"
+        >
+          <DataTable
+            caption="Error analysis by target speaker"
+            columns={['Target speaker', 'Closer to target', 'Average margin ↑', 'MCD ↓']}
+            rows={rows(
+              data.errors.map((e) => [
+                e.speaker,
+                `${e.closer} of ${e.pairs}`,
+                e.margin.toFixed(2),
+                `${e.mcd.toFixed(2)} dB`,
+              ]),
+            )}
+          />
+          <p className="max-w-intro">
+            Scored by WavLM. Above 0 means closer to the target than to the original voice. MCD is
+            similar for everyone, so it does not show the problem. With 15 pairs, this is a hint,
+            not proof.
+          </p>
+          <DataTable
+            caption="Mistakes to count by listening"
+            columns={['Mistakes to count by listening', 'What it sounds like', 'How often']}
+            rows={rows(data.failures.map((f) => [f.name, f.detail, fill(f.percent, '%')]))}
+          />
+        </Disclosure>
+      </Section>
+
+      <Section number="06" chip="Real-world fit" title="Is it ready to use?">
+        <Card tint="highlight" title="Not with our own model yet">
+          <p className="max-w-intro">
+            The app works from start to finish, but our model does not sound enough like the user.
+            For now the app uses kNN-VC by default, and you can pick our model from the list.
+          </p>
+        </Card>
+        <Grid cols={4}>
+          <Stat value={fill(real.seconds_per_sentence, ' s')} label="time per sentence" />
+          <Stat value={fill(real.rtf)} label="real-time factor, under 1 is fast" />
+          <Stat value={fill(real.peak_vram_gb, ' GB')} label="peak GPU memory" />
+          <Stat
+            value={fill(real.model_size_mb, ' MB')}
+            label="our model, without ready-made parts"
+          />
+        </Grid>
+        <Grid cols={2}>
+          <Card title="Limits">
             <Bullets
               items={[
-                'Consent: users read a verification sentence before cloning.',
-                'Every output is labeled “AI-generated audio”.',
-                'Samples are deleted after processing; nothing is used for training.',
+                'Our model does not copy every voice.',
+                'English only.',
+                'Rhythm and accent come from the ready-made speech.',
               ]}
             />
           </Card>
-          <Card title="How we used AI tools">
+          <Card title="More users">
             <Bullets
               items={[
-                'Brainstorming and PRD drafting — Claude',
-                'Code assistance — Claude Code',
-                'All experiment results were run and checked by us.',
+                'New voices need no training.',
+                'One GPU makes one sentence at a time, so others wait in a queue.',
+                'More users would need more GPUs.',
               ]}
             />
-            <ProjectLink name="AI usage log" />
+          </Card>
+        </Grid>
+        <Disclosure title="Robustness" note="Short samples, noise, phone microphone, GPU vs CPU">
+          <DataTable
+            caption="Robustness"
+            columns={['Sample condition', 'SECS ↑', 'MCD ↓', 'Verdict']}
+            rows={rows(
+              real.robustness.map((r) => [r.condition, fill(r.secs), fill(r.mcd), fill(r.verdict)]),
+            )}
+          />
+        </Disclosure>
+        <Disclosure
+          title="User testing"
+          note="Plan: lecturers fix one sentence of their own narration"
+        >
+          <DataTable
+            caption="User testing"
+            columns={['What we look at', 'Result']}
+            rows={rows([
+              ['People who tested it', fill(real.user_testing.testers)],
+              ['Finished without help', fill(real.user_testing.finished_alone)],
+              ['Average rating (1 to 3)', fill(real.user_testing.average_rating)],
+              ['Main feedback', fill(real.user_testing.main_feedback)],
+            ])}
+          />
+        </Disclosure>
+      </Section>
+
+      <Section number="07" chip="App" title="How the app works">
+        <Card>
+          <FlowRow
+            blocks={[
+              ['Your input', 'recording + text', 'plain'],
+              ['Checks', 'length, noise, file type', 'plain'],
+              ['Queue', 'one at a time', 'plain'],
+              ['Voice model', 'runs on the GPU', 'ours'],
+              ['Result', 'audio + scores', 'data'],
+              ['You', 'listen, download, rate', 'plain'],
+            ]}
+          />
+          <TextLink to="/#try">Try it →</TextLink>
+        </Card>
+        <Disclosure title="Built with" note="Software and hardware">
+          <DataTable
+            caption="Built with"
+            columns={['Part', 'Technology']}
+            rows={rows([
+              ['Web app', 'React, TypeScript, Vite, Tailwind CSS'],
+              ['Server', 'Python 3.12, FastAPI, SQLite'],
+              ['Models', 'PyTorch, Transformers, SpeechBrain'],
+              ['Runs on', 'RTX 4060 with 8 GB of memory'],
+              ['Trained on', 'Google Colab. GPU: [fill]'],
+            ])}
+          />
+        </Disclosure>
+      </Section>
+
+      <Section number="08" chip="AI usage" title="Using AI responsibly">
+        <Grid cols={3}>
+          <Card title="Your voice">
+            <p>
+              Only use a voice with permission. We delete samples after processing, never train on
+              them, and label every result as AI-generated.
+            </p>
+          </Card>
+          <Card title="AI mistakes we found">
+            <p>[fill]</p>
+          </Card>
+          <Card title="What we decided ourselves">
+            <p>[fill]</p>
+          </Card>
+        </Grid>
+        <Disclosure
+          title="How we used AI tools"
+          note="Which tools, what for, and how we checked them"
+        >
+          <DataTable
+            caption="How we used AI tools"
+            columns={['Tool', 'What for', 'How we checked it']}
+            rows={rows([
+              ['Claude', 'Ideas, case study, planning', 'Chose the case study ourselves'],
+              [
+                'Claude + Figma',
+                'Design system and screens',
+                'Picked the fonts and colors ourselves',
+              ],
+              ['Claude Code', 'Code for the web app and server', '[fill]'],
+              ['Claude Code', 'Rebuilding missing model code from saved weights', '[fill]'],
+              ['Claude Code', 'Reading training logs and drafting this page', '[fill]'],
+            ])}
+          />
+          <ProjectLink name="AI usage log" />
+        </Disclosure>
+      </Section>
+
+      <Section number="09" chip="Conclusion" title="What we learned">
+        <Grid cols={3}>
+          <Card title="Main lesson">
+            <p>Good training scores did not mean a good voice copy. Always use a separate judge.</p>
+          </Card>
+          <Card title="Best so far">
+            <p>kNN-VC, which is ready-made. Our own best model after the next runs: [fill]</p>
+          </Card>
+          <Card title="Next">
+            <p>
+              Use a stronger voice encoder, finish the experiments, and test with noise and real
+              lecturers.
+            </p>
           </Card>
         </Grid>
       </Section>
 
-      <Section number="08" chip="Team" title="Team & links">
-        <ul className="grid gap-24 tablet:grid-cols-2 desktop:grid-cols-5">
+      <Section number="10" chip="Team" title="Who made it">
+        <ul className={`grid gap-24 tablet:grid-cols-2 desktop:grid-cols-5 ${fillRow}`}>
           {data.team.map((member) => (
             <li key={member.role} className="flex">
               <Card className="w-full" title={member.name ?? '[Name]'}>
@@ -433,7 +663,7 @@ export default function About() {
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap gap-24">
+        <div className="flex flex-wrap gap-24 pt-8">
           <ProjectLink name="GitHub repository" />
           <ProjectLink name="Technical report (PDF)" />
           <ProjectLink name="Demo video" />

@@ -16,9 +16,15 @@ class Entry:
     is_default: bool = False
 
 
+def _knnvc() -> VoiceModel:
+    from models.knnvc.model import KnnVcModel  # slow import, so only when it is used
+
+    return KnnVcModel()
+
+
 def _temp(generator: str) -> Callable[[], VoiceModel]:
     def load() -> VoiceModel:
-        from models.temp.model import TempModel  # slow import, so only when it is used
+        from models.temp.model import TempModel
 
         return TempModel(generator)
 
@@ -28,8 +34,10 @@ def _temp(generator: str) -> Callable[[], VoiceModel]:
 ENTRIES = {
     e.id: e
     for e in [
-        Entry("temp", "Temporary", _temp("stage2"), "temp-vc.pt (stage 2)", is_default=True),
-        Entry("temp-stage1", "Temporary, stage 1", _temp("stage1"), "temp-vc.pt (stage 1)"),
+        # Ready-made, not trained by us. New id, so CSV rows never mix with our own model.
+        Entry("knnvc", "Temporary (kNN-VC)", _knnvc, "kNN-VC (ready-made)", is_default=True),
+        Entry("temp", "Our model, stage 2", _temp("stage2"), "temp-vc.pt (stage 2)"),
+        Entry("temp-stage1", "Our model, stage 1", _temp("stage1"), "temp-vc.pt (stage 1)"),
         Entry("baseline", "Baseline", PlaceholderModel),
         Entry("exp1", "Exp 1", PlaceholderModel),
         Entry("exp2", "Exp 2", PlaceholderModel),

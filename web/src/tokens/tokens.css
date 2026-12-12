@@ -1,0 +1,73 @@
+/* Semantic tokens from Figma (echo/semantic). Components use these, never raw values. */
+:root {
+  --color-bg-page: #f5efe4;
+  --color-bg-surface: #fbf8f2;
+  --color-bg-muted: #c9f2de;
+  --color-bg-highlight: #ffe9a6;
+  --color-bg-warm: #ffe9a6;
+  --color-bg-inverse: #0f2a22;
+
+  --color-text-primary: #0f2a22;
+  --color-text-secondary: #4c5e55;
+  --color-text-accent: #007c54; /* 4.3:1 on mint: use text-primary there */
+  --color-text-on-primary: #ffffff;
+  --color-text-on-dark: #f5efe4;
+  --color-text-secondary-on-dark: #c9f2de;
+  --color-text-highlight-on-dark: #ffc21a;
+
+  --color-action-primary: #007c54;
+  --color-action-primary-pressed: #006343;
+  --color-action-strong: #0f2a22;
+
+  --color-wave-original: #c9f2de;
+  --color-wave-ai: #ffc21a;
+  --color-wave-pending: #334a43;
+
+  --color-status-success-text: #007851;
+  --color-status-success-bg: #c9f2de;
+  --color-status-error-text: #b3261e;
+  --color-status-error-bg: #fbe1dc;
+  --color-status-recording: #d23a2c;
+
+  --color-border-default: #d5d2c8;
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 40px;
+  --radius-full: 999px;
+
+  --shadow-sm: 0 4px 12px -2px #0f2a220f, 0 1px 2px 0 #0f2a220a;
+  --shadow-lg: 0 12px 32px -8px #0f2a221a, 0 2px 6px 0 #0f2a220f;
+
+  --font-serif: 'Besley', Georgia, serif;
+  --font-sans: 'Onest', system-ui, sans-serif;
+
+  /* Sizes measured from Figma components (not spacing) */
+  --size-icon-sm: 14px;
+  --size-icon-md: 18px;
+  --size-icon-lg: 24px;
+  --size-badge: 36px;
+  --size-logo-text: 26px;
+  --size-play-sm: 30px;
+  --size-play-lg: 56px;
+  --size-wave-sm: 38px;
+  --size-wave-md: 45px;
+  --size-wave-lg: 88px;
+  --size-textarea: 120px;
+  --size-step-card: 360px;
+  --size-content: 1200px;
+  --size-focus: 792px;
+}

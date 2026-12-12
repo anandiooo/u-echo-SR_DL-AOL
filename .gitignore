@@ -1,0 +1,57 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Web
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+*.log
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# Voice recordings, generated audio and job logs: never commit these
+api/tmp/
+api/data/
+*.wav
+*.mp3
+*.m4a
+*.webm
+*.flac
+*.ogg
+
+# Model weights, datasets and training output (too large for git)
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+/data/
+/datasets/
+/models/**/data/
+/models/**/datasets/
+runs/
+wandb/
+*.npy
+*.npz
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

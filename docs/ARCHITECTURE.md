@@ -1,0 +1,60 @@
+# echo — architecture
+
+```
+Browser (React)  ──HTTP/JSON──▶  FastAPI  ──queue──▶  GPU worker (PyTorch)
+  record/upload                   validate             speaker encoder → generator → vocoder → metrics
+  poll job status                 create jobs          models loaded once, chosen per request
+  player + waveform               serve audio
+                                      │                         │
+                                      ▼                         ▼
+                              SQLite + CSV log           tmp/ audio (deleted after job)
+```
+
+## Key decisions
+- **Async jobs:** `POST /generate` returns `job_id` immediately; frontend polls `GET /jobs/:id` (~1 s). The response includes the active stage and per-stage timings — this drives the Loading screen.
+- **Single GPU worker:** in-process `asyncio.Queue` + one background task. Queue limit → `503 busy` → "Our model is busy" UI.
+- **Model registry:** Baseline / Exp 1 / Exp 2 (ours) + XTTS (reference). Load on startup if VRAM allows, otherwise lazy-load and cache; call `torch.cuda.empty_cache()` when switching.
+- **Audio conversion:** browser sends WebM/Opus; backend converts to mono WAV at the model sample rate (PyAV, which bundles FFmpeg).
+- **Privacy:** sample stored in `tmp/` until its job ends (or 30 min if never used), then deleted. The voice embedding stays in memory and the generated audio in `tmp/` for 30 min. Persist only metrics and ratings. The browser keeps its own copy of the recording for the open tab and re-enrolls if the server needs it again (for example to compare models).
+- **CORS** enabled for the Vite dev server.
+
+## API contract
+| Method & path | Request | Response |
+|---|---|---|
+| `POST /enroll` | multipart audio file | `{voice_id, duration_s, quality: {ok, reason?}}` |
+| `POST /generate` | `{voice_id, text, model, add_noise?: 0\|10\|20}` | `{job_id}` |
+| `GET /jobs/{id}` | — | `{status: queued\|running\|done\|error\|cancelled, model, add_noise, is_stub, stage, stages: [{name, seconds}], progress: 0–1, audio_url?, metrics?: {secs, rtf, seconds_total}, error?}` |
+| `DELETE /jobs/{id}` | — | `{ok: true}` (cancels a queued or running job) |
+| `GET /audio/{id}` | `?download=true` to save as a file | `audio/wav` |
+| `POST /jobs/{id}/rating` | `{rating: 1\|2\|3}` | `{ok: true}` |
+| `GET /models` | — | `[{id, label, checkpoint, is_default}]` |
+| `GET /health` | — | `{device, vram_used_gb, models_loaded, queue_length}` |
+
+Error responses: `{error: {code, message, action}}` with codes `too_noisy`, `too_short`, `bad_file`, `empty_text`, `text_too_long`, `busy`, `too_long`, `voice_expired`, `job_not_found`, `generation_failed`, `bad_request`. A rejected sample is an error response, so a 200 from `/enroll` always has `quality.ok: true`. Where a design exists, `message`/`action` match the copy in Figma "2. States".
+
+## Pipeline stages (names shown in UI)
+1. `listening` — load + resample sample
+2. `fingerprint` — speaker encoder → embedding
+3. `writing` — generator → mel-spectrogram
+4. `sound` — vocoder → wav, then metrics (SECS via embedding cosine similarity, RTF)
+
+## Folder layout
+```
+web/
+  src/tokens/        tokens.css + tailwind theme (from Figma variables)
+  src/components/    Button, Chip, Card, PlayButton, RecordButton, Nav, Logo, Waveform
+  src/pages/         Home, Loading, Result, About
+  src/lib/api.ts     API client + job polling
+api/
+  main.py            FastAPI app + routes
+  jobs.py            queue + worker
+  pipeline.py        stages + metrics
+  registry.py        models/checkpoints
+  storage.py         tmp audio, SQLite, CSV log
+models/              training code (vcgan/)
+checkpoints/
+docs/
+```
+
+## Logging (for the report)
+One CSV row per finished job in `api/data/jobs.csv`, exported from SQLite so late ratings are included. Rows named `placeholder:*` come from the stand-in model: exclude them from the report. Columns: `timestamp, model, sample_duration_s, noise_db, secs, rtf, seconds_total, rating`. Used for robustness tables and MOS.

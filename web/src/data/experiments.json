@@ -1,0 +1,103 @@
+{
+  "_note": "Every value comes from a real run. Leave null until you have it; the page then shows [fill].",
+  "dataset": {
+    "name": null,
+    "hours": null,
+    "speakers": null,
+    "sample_rate_khz": null,
+    "clip_min_s": null,
+    "clip_max_s": null,
+    "gender": { "Female": null, "Male": null },
+    "accent": { "US": null, "Other": null },
+    "split": { "Train": null, "Val": null, "Test": null }
+  },
+  "model": {
+    "embedding_dim": null,
+    "mel_bins": null,
+    "framework": null,
+    "loss": null,
+    "optimizer": null,
+    "learning_rate": null,
+    "batch_size": null,
+    "epochs": null,
+    "params_trainable_m": null,
+    "params_total_m": null
+  },
+  "experiments": [
+    {
+      "run": "Baseline",
+      "change": "Default config, no augmentation",
+      "secs": null,
+      "mcd": null,
+      "val_loss": null,
+      "train_time": null
+    },
+    {
+      "run": "Exp 1 · Learning rate",
+      "change": null,
+      "secs": null,
+      "mcd": null,
+      "val_loss": null,
+      "train_time": null
+    },
+    {
+      "run": "Exp 2 · Augmentation",
+      "change": "+ noise & speed augmentation",
+      "secs": null,
+      "mcd": null,
+      "val_loss": null,
+      "train_time": null,
+      "highlight": true
+    },
+    {
+      "run": "Reference · XTTS",
+      "change": "Off-the-shelf, not trained by us",
+      "secs": null,
+      "mcd": null,
+      "val_loss": "—",
+      "train_time": "—"
+    }
+  ],
+  "analysis": {
+    "loss_curve": { "train": [], "validation": [] },
+    "best_epoch": null,
+    "fit": null,
+    "best_model": null,
+    "failures": [
+      { "percent": null, "name": "Timbre drift", "detail": "Sounds like a different person" },
+      {
+        "percent": null,
+        "name": "Noisy samples",
+        "detail": "Background noise copied into output"
+      },
+      { "percent": null, "name": "Short samples", "detail": "< 5 s gives a weak embedding" },
+      { "percent": null, "name": "Fricatives (s, f, th)", "detail": "Hissy or smeared consonants" }
+    ]
+  },
+  "real_world": {
+    "seconds_per_sentence": null,
+    "rtf": null,
+    "peak_vram_gb": null,
+    "model_size_mb": null,
+    "robustness": [
+      { "condition": "Clean, 30 s", "secs": null, "mcd": null, "verdict": null },
+      { "condition": "Clean, 5 s", "secs": null, "mcd": null, "verdict": null },
+      { "condition": "Café noise, SNR 10 dB", "secs": null, "mcd": null, "verdict": null },
+      { "condition": "Phone mic", "secs": null, "mcd": null, "verdict": null },
+      { "condition": "GPU vs CPU", "secs": null, "mcd": "—", "verdict": null }
+    ]
+  },
+  "team": [
+    { "name": null, "role": "Model & training" },
+    { "name": null, "role": "Data & experiments" },
+    { "name": null, "role": "Analysis & evaluation" },
+    { "name": null, "role": "App backend" },
+    { "name": null, "role": "Frontend & user testing" }
+  ],
+  "links": {
+    "AI usage log": null,
+    "GitHub repository": null,
+    "Technical report (PDF)": null,
+    "Demo video": null
+  }
+}

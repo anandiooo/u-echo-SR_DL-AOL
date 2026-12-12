@@ -1,0 +1,9 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+numpy>=2.0
+av>=14.0  # decodes WebM, MP3, M4A and WAV; bundles FFmpeg, so no separate install
+ruff>=0.6
+
+# Needed once the trained model is connected:
+# torch, torchaudio (CUDA build, see docs/MODEL_INTEGRATION.md)

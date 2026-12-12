@@ -1,0 +1,67 @@
+"""Audio in and out: decoding uploads, checking quality, mixing noise, writing WAV."""
+
+import io
+import wave
+
+import av
+import numpy as np
+
+import config
+import errors
+
+
+def decode(data: bytes, sample_rate: int) -> np.ndarray:
+    """Decode any supported format to mono float32 at `sample_rate`."""
+    limit = int((config.MAX_SAMPLE_S + config.SAMPLE_TOLERANCE_S) * sample_rate)
+    chunks: list[np.ndarray] = []
+    total = 0
+    try:
+        with av.open(io.BytesIO(data)) as container:
+            resampler = av.AudioResampler(format="flt", layout="mono", rate=sample_rate)
+            for frame in container.decode(audio=0):
+                for out in resampler.resample(frame):
+                    chunks.append(out.to_ndarray().reshape(-1))
+                    total += chunks[-1].size
+                # Stop early: a small compressed file can hold hours of audio.
+                if total > limit:
+                    raise errors.too_long(config.MAX_SAMPLE_S)
+            for out in resampler.resample(None):
+                chunks.append(out.to_ndarray().reshape(-1))
+    except (av.FFmpegError, IndexError, ValueError) as e:
+        raise errors.bad_file() from e
+    if not chunks:
+        raise errors.bad_file()
+    return np.concatenate(chunks).astype(np.float32)
+
+
+def check_quality(wav: np.ndarray, sample_rate: int) -> float:
+    """Raise if the sample is unusable, otherwise return its duration in seconds."""
+    duration = wav.size / sample_rate
+    if duration < config.MIN_SAMPLE_S:
+        raise errors.too_short(duration, config.MIN_SAMPLE_S)
+    size = int(sample_rate * 0.03)
+    frames = wav[: wav.size // size * size].reshape(-1, size)
+    rms = np.sqrt(np.mean(frames**2, axis=1))
+    # Simple SNR estimate: loud frames are speech, the quietest are the room.
+    speech = float(np.percentile(rms, 90))
+    noise = float(np.percentile(rms, 10))
+    snr_db = 20 * np.log10(speech / max(noise, 1e-6)) if speech > 0 else 0.0
+    if speech < config.MIN_SPEECH_RMS or snr_db < config.MIN_SNR_DB:
+        raise errors.too_noisy()
+    return duration
+
+
+def add_noise(wav: np.ndarray, snr_db: int) -> np.ndarray:
+    """Mix in white noise at the given signal-to-noise ratio. Seeded, so tests repeat."""
+    noise = np.random.default_rng(0).standard_normal(wav.size).astype(np.float32)
+    power = float(np.mean(wav**2)) / 10 ** (snr_db / 10)
+    return wav + noise * np.sqrt(power)
+
+
+def write_wav(path, wav: np.ndarray, sample_rate: int) -> None:
+    pcm = (np.clip(wav, -1, 1) * 32767).astype("<i2")
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(sample_rate)
+        f.writeframes(pcm.tobytes())

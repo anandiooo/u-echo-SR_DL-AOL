@@ -2,6 +2,11 @@
 .env
 .env.*
 !.env.example
+# Public settings only (the /api path), needed for the build
+!/web/.env.production
+.htpasswd
+*.pem
+*.key
 .claude/settings.local.json
 
 # Web
@@ -10,6 +15,12 @@ dist/
 .vite/
 *.tsbuildinfo
 *.log
+
+# Public tunnel: the cloudflared program, and tunnel settings and credentials
+/deploy/bin/
+/deploy/tunnel.yml
+/deploy/*.json
+.cloudflared/
 
 # Python
 .venv/

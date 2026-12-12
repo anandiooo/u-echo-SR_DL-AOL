@@ -42,7 +42,13 @@ The first generation downloads the ready-made models (about 3 GB), so it needs i
 
 Already installed echo before? Run `pip install -r api\requirements.txt` again in `echo-env`, because the default model needs new packages. To try our own model too, ask the team for `final.pt` and put it in `models/ours/`. It is not in git.
 
-**Run (two terminals, both starting in the project folder)**
+**Run the website**
+
+Pick one option. Both need the model weights on first use (about 3 GB, needs internet).
+
+**Option A — full local (development, hot reload)**
+
+Two terminals, both starting in the project folder.
 
 ```powershell
 # Terminal 1: API
@@ -57,7 +63,79 @@ cd web
 npm run dev
 ```
 
-Open http://localhost:5173 and allow the microphone. The API has interactive docs at http://localhost:8000/docs.
+Open http://localhost:5173 and allow the microphone. The API has interactive docs at http://localhost:8000/docs. Edits to `web/` reload the page; edits to `api/` restart the server. Use this while building the app.
+
+**Option B — nginx (one URL, production build)**
+
+Use this for demos and the report: one port, no CORS, the same thing a real server would serve. It runs the built files, so after changing `web/` you must build again.
+
+Once: install nginx for Windows. Download the stable zip from <https://nginx.org/en/download.html>, extract it, and rename the folder to `C:\nginx` so `C:\nginx\nginx.exe` exists. There is no installer and no admin service. If you put it elsewhere, pass `-NginxHome <path>` to the script. Then:
+
+**1. Build the frontend** (repeat after any change in `web/`). `web/.env.production` points the app at `/api`.
+
+```powershell
+cd web
+npm run build
+cd ..
+```
+
+**2. Terminal 1 — API**, bound to localhost:
+
+```powershell
+conda activate echo-env
+cd api
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+**3. Terminal 2 — set the login, then start nginx**, from the project folder:
+
+```powershell
+.\deploy\set-password.ps1
+.\deploy\start-nginx.ps1
+```
+
+Open http://localhost:8080 and sign in as `echo` with the password you just set. nginx serves the app and forwards `/api/*` to FastAPI, so there is one origin and no CORS setup.
+
+| Command | What it does |
+|---|---|
+| `.\deploy\start-nginx.ps1` | Start, or reload if already running |
+| `.\deploy\start-nginx.ps1 status` | Check the process and port 8080 |
+| `.\deploy\start-nginx.ps1 reload` | Reload after editing `deploy/nginx.conf` |
+| `.\deploy\start-nginx.ps1 stop` | Graceful stop |
+
+**Option C — share it online (this laptop stays the host)**
+
+Start the API and nginx (Option B), then open a Cloudflare quick tunnel:
+
+```powershell
+# Terminal 3, from the project folder
+.\deploy\start-tunnel.ps1
+```
+
+It prints a public HTTPS address such as `https://waves-ratios-reactions-done.trycloudflare.com`. Share that link; `Ctrl+C` closes it. No router changes, no public IP, no firewall rule: the tunnel dials out, so it also works behind CGNAT. HTTPS is included, which the microphone requires.
+
+- The URL changes every time you start the tunnel.
+- The laptop must stay on, awake and online. On AC power: `powercfg /change standby-timeout-ac 0`.
+- Anyone with the link can upload audio and queue jobs on your GPU. Share it with the team or lecturer only, and stop the tunnel when the demo ends.
+- Free quick tunnels have no uptime guarantee. For a fixed address you need a domain (named Cloudflare Tunnel or ngrok reserved domain). Without one, start the tunnel before the demo and leave it running: the URL only changes when you restart it.
+
+**Login.** nginx asks for a username and password before serving anything, on localhost and on the public URL alike. The user is `echo`; set or change the password with:
+
+```powershell
+.\deploy\set-password.ps1
+```
+
+It prompts for the new password and reloads nginx. Credentials live in `deploy/.htpasswd`, which is gitignored. The dev server (`npm run dev`, :5173) is not affected.
+
+**Stable URL.** If you own a domain in a Cloudflare account, replace the quick tunnel with a named one:
+
+```powershell
+.\deploy\named-tunnel.ps1 -Hostname echo.example.com
+```
+
+The first run opens a Cloudflare login, creates the tunnel and the DNS record; later runs reuse them and keep the same URL. Keep the tunnel window open.
+
+All options need the API process running (and, for B and C, nginx). If the page loads but actions fail with "We can't reach echo", the API terminal is down. Build output, config and troubleshooting are in [deploy/README.md](deploy/README.md). If PowerShell blocks a script, run `powershell -ExecutionPolicy Bypass -File .\deploy\start-nginx.ps1`.
 
 ## How it works
 
@@ -78,6 +156,7 @@ Generation runs as a background job, one at a time, because the target GPU has 8
 
 ```
 api/      FastAPI server, job queue and audio pipeline
+deploy/   nginx config and start script for the built app
 models/   Voice models: code, weights and the list the app offers
 web/      React app: pages, components and design tokens
 docs/     Product brief, architecture, design system and guides

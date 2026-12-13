@@ -17,7 +17,7 @@ Browser (React)  ──HTTP/JSON──▶  FastAPI  ──queue──▶  GPU wo
 ## Key decisions
 - **Async jobs:** `POST /generate` returns `job_id` immediately; frontend polls `GET /jobs/:id` (~1 s). The response includes the active stage and per-stage timings — this drives the generating state in step ③.
 - **Single GPU worker:** in-process `asyncio.Queue` + one background task. Queue limit → `503 busy` → "Our model is busy" UI.
-- **Model registry:** Qwen3-TTS (ready-made, default for now), kNN-VC (ready-made), and our echo 1 and echo 2. Only models that work are listed. They load on first use, one in memory at a time; call `torch.cuda.empty_cache()` when switching.
+- **Model registry:** Qwen3-TTS (ready-made, default for now), kNN-VC (ready-made), and our echo-v0, echo-v1, echo-v2 and echo-v3. Only models that work are listed. They load on first use, one in memory at a time; call `torch.cuda.empty_cache()` when switching.
 - **Audio conversion:** browser sends WebM/Opus; backend converts to mono WAV at the model sample rate (PyAV, which bundles FFmpeg).
 - **Sample length:** 30 seconds to 1 minute. Shorter → `too_short`: "We need at least 30 seconds of you talking. Yours was 12 seconds." (with the real length). Longer → `too_long`.
 - **Privacy:** sample stored in `tmp/` until its job ends (or 30 min if never used), then deleted. The voice embedding (for Qwen3-TTS, also up to 15 s of the recording as sound codes and its words) stays in memory and the generated audio in `tmp/` for 30 min. Persist only metrics and ratings. The browser keeps its own copy of the recording for the open tab and re-enrolls if the server needs it again (for example to compare models).
@@ -45,18 +45,32 @@ Error responses: `{error: {code, message, action}}` with codes `too_noisy`, `too
 
 **MCD** (in dB, lower is better) needs a real recording of the same words, which does not exist for the typed sentence. So `api/mcd.py` cuts off the last 7–10 s of the sample, clones the rest, lets the model read the words of the cut-off part (written down by Whisper), and compares the two after lining them up in time (DTW). It is measured once per voice, model and noise level, so every sentence of that voice shows the same value. `null` if it could not be measured. This extra work is not part of `rtf` and `seconds_total`.
 
-## Our model (echo 1 and echo 2)
+## Our models (echo-v0 to echo-v3)
+All four share one generator design. echo-v0 and echo-v1 use HuBERT instead of XLS-R and our own voice encoder instead of ECAPA.
+
+![The four versions compared](diagrams/versions.svg)
+
 Yellow is the part we trained. Training code: https://github.com/reygish/voice-over-gan. Inputs and scores: `MODEL_INTEGRATION.md`.
 
-![How echo 1 and echo 2 make a voice](diagrams/echo-pipeline.svg)
+echo-v0 and echo-v1:
+
+![How echo-v0 and echo-v1 make a voice](diagrams/echo-pipeline-early.svg)
+
+echo-v2 and echo-v3:
+
+![How echo-v2 and echo-v3 make a voice](diagrams/echo-pipeline.svg)
 
 Inside the generator (yellow = where the voice enters):
 
 ![Inside the generator](diagrams/echo-generator.svg)
 
-How it was trained, outside this repo (yellow = the two networks that learn):
+How they were trained, outside this repo (yellow = our networks). echo-v0 and echo-v1:
 
-![How echo 1 and echo 2 were trained](diagrams/training.svg)
+![How echo-v0 and echo-v1 were trained](diagrams/training-early.svg)
+
+echo-v2 and echo-v3:
+
+![How echo-v2 and echo-v3 were trained](diagrams/training.svg)
 
 The discriminator is only used in training. Data, losses and settings: `MODEL_INTEGRATION.md`.
 
@@ -77,14 +91,13 @@ api/
 models/              voice models: code and weights (weights are not in git)
   registry.py        list of models the app offers
   base.py            what every model must provide
-  placeholder.py     hum, for testing the app without a model
   common.py          ready-made TTS, Whisper and similarity check, shared by the models
   qwen3tts/          default for now (ready-made Qwen3-TTS 0.6B Base)
   knnvc/             ready-made kNN-VC
-  echo1/             our echo 1: final.pt, and the code for both echo models (must match the training code)
-  echo2/             our echo 2: final.pt only
+  echo/              code for all our models (must match the training code)
+  echo-v0/ … echo-v3/  weights of our models: final.pt, and speaker_encoder.pt for v0 and v1
   pretrained/        ready-made models, downloaded on first use
-  archive/           original training output (vc_fix_run)
+  archive/           not used by the app, not in git: training output, training code, zips
 docs/
 ```
 

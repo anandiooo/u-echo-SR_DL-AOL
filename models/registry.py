@@ -27,8 +27,14 @@ def _knnvc() -> VoiceModel:
     return KnnVcModel()
 
 
+def _early_echo(folder: str) -> VoiceModel:
+    from models.echo.model import EarlyEchoModel  # echo-v0 and echo-v1
+
+    return EarlyEchoModel(folder)
+
+
 def _echo(folder: str) -> VoiceModel:
-    from models.echo1.model import EchoModel  # echo 1 and echo 2 share their code
+    from models.echo.model import EchoModel  # echo-v2 and echo-v3
 
     return EchoModel(folder)
 
@@ -47,8 +53,10 @@ ENTRIES = {
         ),
         Entry("knnvc", "kNN-VC", _knnvc, "kNN-VC, WavLM-Large (ready-made)"),
         # Trained by us.
-        Entry("echo1", "echo 1 (ours)", lambda: _echo("echo1"), "echo1/final.pt"),
-        Entry("echo2", "echo 2 (ours)", lambda: _echo("echo2"), "echo2/final.pt"),
+        Entry("echo-v0", "echo-v0 (ours)", lambda: _early_echo("echo-v0"), "echo-v0/final.pt"),
+        Entry("echo-v1", "echo-v1 (ours)", lambda: _early_echo("echo-v1"), "echo-v1/final.pt"),
+        Entry("echo-v2", "echo-v2 (ours)", lambda: _echo("echo-v2"), "echo-v2/final.pt"),
+        Entry("echo-v3", "echo-v3 (ours)", lambda: _echo("echo-v3"), "echo-v3/final.pt"),
     ]
 }
 

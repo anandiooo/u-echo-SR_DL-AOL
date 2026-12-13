@@ -20,7 +20,7 @@ Home is one page. Its "studio card" holds a vertical 3-step stepper: ① Your vo
 4. **③ Listen, generating:** the waveform grows as audio is generated, with the four real pipeline stages and their timings. Cancel.
 5. **③ Listen, result:** switch between Original and AI voice, play, "NN% sounds like you" (real SECS), Download WAV or MP3, Try another sentence, "For the nerds" (SECS, MCD, RTF, checkpoint, Add noise, Compare models), rating (Not really / Kinda / Spot on). "Edit" reopens ②.
 6. **Good to know:** why 30 seconds, voice safety, how it works.
-7. **What is echo?** (separate page): problem, data, model, experiments, analysis, real-world fit, the app, AI usage, conclusion, team. Covers the course brief (see `BRIEF_CHECKLIST.md`). Values come from experiment JSON, not hardcoded.
+7. **What is echo?** (separate page): a short explanation for anyone: the case study (Bu Rina), how it makes your voice, our four models, how well they work, diagrams and details to open, and privacy. It does not follow the course brief; the report does. Values come from `web/src/data/models.ts`.
 
 ## Error states (must exist)
 Too much background noise · Sample too short (<30 s) · Unsupported file (WAV/MP3/M4A, ≤10 MB) · Empty text · Text too long (>500 chars) · Model busy (queue full).
@@ -32,4 +32,4 @@ Out (future): speech-recognition practice mode, PPTX import, per-sentence regene
 
 ## Rubric map (Deep Learning)
 Data & experiments 20% · Model 20% · Analysis 20% · Real-world fit 15% · App 15% · AI usage 10%.
-The app supports the rubric by: model picker (compare experiments live), real metrics (SECS, RTF, VRAM), CSV logging (robustness + MOS data), About page.
+The app supports the rubric by: model picker (compare experiments live), real metrics (SECS, RTF, VRAM), CSV logging (robustness + MOS data). The rest goes in the report.

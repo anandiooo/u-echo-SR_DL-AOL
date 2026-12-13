@@ -7,13 +7,13 @@ It is the final project for BINUS **Deep Learning** (COMP6826001) and **Speech R
 
 **Why:** audio can't be edited like text. A lecturer who changes one number on a slide has to record the whole segment again. With echo, they only retype the sentence. See the [product brief](docs/PRODUCT.md).
 
-> **Status:** echo runs a temporary voice model until the final one is ready. The default is Qwen3-TTS 0.6B Base, a ready-made voice cloner we did not train. Our own model is in the list too, but it does not copy voices well yet. See [model integration](docs/MODEL_INTEGRATION.md).
+> **Status:** echo runs a temporary voice model until the final one is ready. The default is Qwen3-TTS 0.6B Base, a ready-made voice cloner we did not train. Our own models are in the list too, but they do not copy voices well yet. See [model integration](docs/MODEL_INTEGRATION.md).
 
 ## Features
 
 - Record in the browser, or upload a WAV, MP3 or M4A file (up to 10 MB)
 - Checks the recording's length and background noise before using it
-- Choose between four models: Qwen3-TTS and kNN-VC (ready-made), and our own echo 1 and echo 2
+- Choose between six models: Qwen3-TTS and kNN-VC (ready-made), and our own echo-v0, echo-v1, echo-v2 and echo-v3
 - Shows real progress for each stage, with a cancel button
 - Play, download and rate the result (as WAV or MP3; the file says which model made it), compare models, or add noise to test robustness
 - Logs each run's metrics and rating to a CSV file for analysis
@@ -40,7 +40,7 @@ cd ..
 
 The first generation downloads the ready-made models (about 3 GB), so it needs internet and takes longer. The default model needs an NVIDIA GPU. A "SoX could not be found" message in the API terminal is harmless.
 
-Already installed echo before? Run `pip install -r api\requirements.txt` again in `echo-env`, because the default model needs new packages. To try our own models too, ask the team for both `final.pt` files and put them in `models/echo1/` and `models/echo2/`. They are not in git.
+Already installed echo before? Run `pip install -r api\requirements.txt` again in `echo-env`, because the default model needs new packages. To try our own models too, ask the team for the weights and put them in `models/echo-v0/` to `models/echo-v3/`: one `final.pt` in each, plus `speaker_encoder.pt` for v0 and v1. They are not in git.
 
 **Run the website**
 

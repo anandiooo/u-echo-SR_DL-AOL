@@ -1,5 +1,5 @@
 {
-  "_note": "Every value comes from a real run. Leave null until you have it; the page then shows [fill]. model comes from models/echo1/final.pt; models/echo2/final.pt has the same settings, except the adversarial loss weight (1.0 instead of 0.125). The stage 1 and 2 runs, curves and errors come from models/archive/vc_fix_run (checkpoints, history.json, report.csv); judge and the final SECS come from docs/MODEL_INTEGRATION.md. Split, echo2_curves, notebook and the training time of echo 2 come from https://github.com/reygish/voice-over-gan (configs/splits.json and the output saved in notebooks/run_colab.ipynb).",
+  "_note": "Every value comes from a real run. Leave null until you have it; the report then shows [fill]. model comes from models/echo-v2/final.pt; models/echo-v3/final.pt has the same settings, except the adversarial loss weight (1.0 instead of 0.125). The echo-v0 runs, curves and errors come from models/archive/echo-v0, and the echo-v1 run from models/archive/echo-v1 (checkpoints, history.json, report.csv); judge and the final SECS come from docs/MODEL_INTEGRATION.md. Split, echo_v3_curves, notebook and the training time of echo-v3 come from https://github.com/reygish/voice-over-gan (configs/splits.json and the output saved in notebooks/run_colab.ipynb).",
   "dataset": {
     "name": "LibriTTS",
     "hours": null,
@@ -37,7 +37,7 @@
   "experiments": [
     {
       "run": "No matched pairs",
-      "change": "echo 1, trained on real speakers only",
+      "change": "echo-v2, trained on real speakers only",
       "why": "Shows what matched pairs add",
       "secs": null,
       "mcd": null,
@@ -46,7 +46,7 @@
     },
     {
       "run": "No GAN",
-      "change": "echo 1 without the discriminator. Cancelled",
+      "change": "echo-v2 without the discriminator. Cancelled",
       "why": "Shows what the GAN adds",
       "secs": "—",
       "mcd": "—",
@@ -137,7 +137,7 @@
   },
   "runs": [
     {
-      "run": "Stage 1",
+      "run": "echo-v0, stage 1",
       "change": "Learns to rebuild speech, without a voice loss",
       "val_mcd": 2.91,
       "val_loss": 0.541,
@@ -145,7 +145,7 @@
       "train_min": 53
     },
     {
-      "run": "Stage 2",
+      "run": "echo-v0, stage 2",
       "change": "Continues from stage 1 and adds a voice loss",
       "val_mcd": 2.91,
       "val_loss": 0.55,
@@ -153,7 +153,15 @@
       "train_min": 31
     },
     {
-      "run": "echo 1",
+      "run": "echo-v1",
+      "change": "Same design as echo-v0, trained for only 3,200 steps on a CPU",
+      "val_mcd": "—",
+      "val_loss": 0.758,
+      "secs": null,
+      "train_min": 74
+    },
+    {
+      "run": "echo-v2",
       "change": "New run: XLS-R for what is said, ready-made ECAPA as the voice encoder, and matched pairs",
       "val_mcd": "—",
       "val_loss": "—",
@@ -161,8 +169,8 @@
       "train_min": null
     },
     {
-      "run": "echo 2",
-      "change": "Same as echo 1, with the adversarial loss 8 times stronger (1.0 instead of 0.125)",
+      "run": "echo-v3",
+      "change": "Same as echo-v2, with the adversarial loss 8 times stronger (1.0 instead of 0.125)",
       "val_mcd": "—",
       "val_loss": "—",
       "secs": 0.28,
@@ -220,19 +228,19 @@
   },
   "judge": [
     {
-      "audio": "echo 1 (ours)",
+      "audio": "echo-v2 (ours)",
       "target": 0.24,
       "source": 0.38,
       "closer": "1 of 15"
     },
     {
-      "audio": "echo 2 (ours)",
+      "audio": "echo-v3 (ours)",
       "target": 0.28,
       "source": 0.39,
       "closer": "4 of 15"
     },
     {
-      "audio": "Our earlier run, stage 2",
+      "audio": "echo-v0 (ours)",
       "target": 0.35,
       "source": 0.29,
       "closer": "8 of 15"
@@ -316,7 +324,7 @@
       "detail": "Hissy or smeared consonants"
     }
   ],
-  "echo2_curves": [
+  "echo_v3_curves": [
     {
       "name": "Spectrogram loss",
       "values": [

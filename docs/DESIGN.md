@@ -68,6 +68,7 @@ Breakpoints: tablet 768 (8 col, 48 margin) · mobile 375 (4 col, 16 gutter, 24 m
 - **Chip**: Neutral · Accent · Success · Error. Not clickable.
 - **ChoiceChip**: small button with an ink outline (sample sentences, rating). Pressed = ink fill. Rule: outlined or filled pill = clickable, flat gray or tinted pill = label.
 - **Disclosure**: a card that hides details until opened. The note under the title says what is inside.
+- **Diagram**: shows an SVG from `docs/diagrams/`. Scrolls sideways on small screens.
 - **TextLink**: `text/link`, underlined. A page link, an outside link or a button. Use it for every text link. Its tap area is taller than the text. `inline` keeps the size of the sentence around it.
 - **Eyebrow**: small outlined pill with the logo mark, above a page title.
 - **Stepper**: Done (check, one-line summary) · Active (number, mint panel) · Upcoming (icon, hint).

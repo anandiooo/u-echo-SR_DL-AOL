@@ -5,7 +5,7 @@ Record your voice once, type a sentence, and hear it back in your own voice.
 echo is a zero-shot AI voice cloner: it needs 30 seconds to 1 minute of someone's speech and no training on that person.
 It is the final project for BINUS **Deep Learning** (COMP6826001) and **Speech Recognition** (COMP6822001).
 
-**Why:** audio can't be edited like text. A lecturer who changes one number on a slide has to record the whole segment again. With echo, they only retype the sentence. See the [product brief](docs/PRODUCT.md).
+**Why:** manual voice-over eats up lecturers' time: every new or changed topic means recording, redoing mistakes, editing and uploading. With echo, they just type the narration and hear it in their own voice. See the [product brief](docs/PRODUCT.md).
 
 > **Status:** echo runs a temporary voice model until the final one is ready. The default is Qwen3-TTS 0.6B Base, a ready-made voice cloner we did not train. Our own models are in the list too, but they do not copy voices well yet. See [model integration](docs/MODEL_INTEGRATION.md).
 

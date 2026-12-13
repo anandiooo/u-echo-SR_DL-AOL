@@ -60,25 +60,22 @@ export default function About() {
       </header>
 
       <Section
-        title="Edit narration like you edit text"
-        intro="You can fix a typo in seconds, but not a recording. We made echo for people like Bu Rina, our example user."
+        title="Manual voice-over eats up lecturers’ time"
+        intro="We made echo for people like Bu Rina, our example user."
       >
         <div className="grid gap-24 desktop:grid-cols-3">
           <Card tint="highlight" overline="Example user" title="Bu Rina, 38, lecturer">
-            <p>“I only changed one number on a slide, but I had to re-record 10 minutes.”</p>
-            <p>She updates about 20 lecture videos per semester and has no time to edit audio.</p>
+            <p>“It’s tiring to voice every explanation in my videos myself.”</p>
+            <p>She makes and updates about 20 lecture videos per semester.</p>
           </Card>
           <Card title="The problem">
             <p>
-              A small change means recording a whole part again. So videos stay outdated, or the new
-              part sounds different from the rest.
+              Every new or changed topic means recording, starting over after a mistake, editing,
+              then uploading. Yet students are more comfortable hearing their own lecturer’s voice.
             </p>
           </Card>
-          <Card title="The fix">
-            <p>
-              She records her voice once. When a slide changes, she retypes that sentence and hears
-              it in her own voice.
-            </p>
+          <Card title="What Bu Rina needs">
+            <p>Just type the narration, and have it read out in her own voice.</p>
           </Card>
         </div>
       </Section>

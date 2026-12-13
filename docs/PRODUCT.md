@@ -1,13 +1,15 @@
 # echo — product brief
 
 ## One line
-Record your voice once; after that, fixing narration is as easy as editing text.
+Record your voice once; after that, type the narration and hear it in your own voice.
 
 ## Case study (primary user)
-**Bu Rina, 38, lecturer.** Updates ~20 lecture videos per semester, no time for audio editing.
-> "I only changed one number on a slide, but I had to re-record 10 minutes."
+**Bu Rina, 38, lecturer.** Makes and updates ~20 lecture videos per semester, no time for audio editing.
+> "It's tiring to voice every explanation in my videos myself."
 
-**Problem:** audio can't be edited like text. Small slide changes force re-recording whole segments, so videos stay outdated and sound inconsistent.
+**Problem:** manual voice-over eats up lecturers' time. Every new or changed topic means recording, starting over after a mistake, editing, then uploading. Yet students are more comfortable hearing their own lecturer's voice.
+
+**What Bu Rina needs:** just type the narration, and have it read out in her own voice.
 
 **Why deep learning:** capturing a voice from under a minute of speech needs a learned speaker embedding; natural new speech needs a generative model; similarity is measured with embeddings.
 

@@ -37,6 +37,11 @@ interface Experiments {
     Value
   >[];
   curves: { stage2_starts: number; series: { name: string; values: number[] }[] };
+  echo2_curves: { name: string; values: number[] }[];
+  notebook: Record<
+    'tests' | 'target' | 'source' | 'closer' | 'same_person' | 'wrong_words_percent',
+    number
+  >;
   judge: Record<'audio' | 'target' | 'source' | 'closer', Value>[];
   errors: { speaker: string; pairs: number; mcd: number; margin: number; closer: number }[];
   failures: { percent: Value; name: string; detail: string }[];
@@ -49,7 +54,7 @@ interface Experiments {
 }
 
 const data = json as unknown as Experiments;
-const { dataset, model, real_world: real } = data;
+const { dataset, model, notebook, real_world: real } = data;
 
 const fill = (value: Value, unit = '') => (value === null ? '[fill]' : `${value}${unit}`);
 
@@ -152,8 +157,9 @@ const FlowRow = ({ blocks }: { blocks: Block[] }) => (
   </ol>
 );
 
-/** One measurement over all epochs. Each chart has its own scale, so only compare the shapes. */
-function Curve({ name, values }: { name: string; values: number[] }) {
+/** One measurement over training: per epoch, or per 500 steps when `steps` is given.
+ * Each chart has its own scale, so only compare the shapes. */
+function Curve({ name, values, steps }: { name: string; values: number[]; steps?: number }) {
   const max = Math.max(...values);
   const min = Math.min(...values);
   const x = (i: number) => (i / (values.length - 1)) * 540;
@@ -171,14 +177,16 @@ function Curve({ name, values }: { name: string; values: number[] }) {
       <svg
         viewBox="0 0 540 205"
         role="img"
-        aria-label={`${name} over ${values.length} epochs, from ${first} to ${last}`}
+        aria-label={`${name} over ${steps ? `${steps.toLocaleString('en')} steps` : `${values.length} epochs`}, from ${first} to ${last}`}
       >
         <path d="M0 0V204H540" fill="none" stroke="var(--color-border-default)" />
-        <path
-          d={`M${x(data.curves.stage2_starts - 1)} 0V204`}
-          stroke="var(--color-text-secondary)"
-          strokeDasharray="4 4"
-        />
+        {!steps && (
+          <path
+            d={`M${x(data.curves.stage2_starts - 1)} 0V204`}
+            stroke="var(--color-text-secondary)"
+            strokeDasharray="4 4"
+          />
+        )}
         <polyline
           points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
           fill="none"
@@ -187,8 +195,8 @@ function Curve({ name, values }: { name: string; values: number[] }) {
         />
       </svg>
       <p className="type-body-sm flex justify-between text-secondary" aria-hidden>
-        <span>Epoch 1</span>
-        <span>Epoch {values.length}</span>
+        <span>{steps ? 'Start' : 'Epoch 1'}</span>
+        <span>{steps ? `Step ${steps.toLocaleString('en')}` : `Epoch ${values.length}`}</span>
       </p>
     </figure>
   );
@@ -241,7 +249,7 @@ export default function About() {
 
       <Section number="02" chip="Data" title="What it learns from">
         <Grid cols={4}>
-          <Stat value={fill(dataset.name)} label="read audiobooks, part used to be confirmed" />
+          <Stat value={fill(dataset.name)} label="read audiobooks, the train-clean-100 part" />
           <Stat value={fill(dataset.hours, ' h')} label="total audio" />
           <Stat value={fill(dataset.speakers)} label="speakers" />
           <Stat value={fill(dataset.sample_rate_khz, ' kHz')} label="sample rate" />
@@ -249,7 +257,7 @@ export default function About() {
         <Card title="Preparation">
           <FlowRow
             blocks={[
-              ['Clean', '[fill]', 'plain'],
+              ['Trim', 'silence at both ends', 'plain'],
               ['Convert', `${fill(dataset.sample_rate_khz)} kHz mono`, 'plain'],
               ['Spectrogram', `${fill(model.mel_bins)} bands, log scale`, 'plain'],
               ['Normalize', 'each band', 'plain'],
@@ -272,8 +280,14 @@ export default function About() {
             rows={rows([
               ['Target', 'The recording’s own spectrogram, so no written labels are needed'],
               ['Clip length', `${fill(dataset.clip_min_s)} to ${fill(dataset.clip_max_s)} s`],
-              ['Test speakers kept out of training?', '[fill]'],
-              ['Quality, missing or broken files', '[fill]'],
+              [
+                'Test speakers kept out of training?',
+                'Yes. 213 speakers for training (7,836 clips), 13 others for validation (332) and 13 others for testing (416)',
+              ],
+              [
+                'Quality, missing or broken files',
+                'Training does not start if a clip or its text is missing. Audio quality check: [fill]',
+              ],
               ['Bias', 'English audiobook readers. Indonesian accents are likely rare'],
               [
                 'Limits',
@@ -309,6 +323,15 @@ export default function About() {
             ]}
           />
         </Card>
+        <Card title="How it learned">
+          <Bullets
+            items={[
+              'Rebuild: it hears a real speaker and has to make the same spectrogram again.',
+              'Matched pairs: Kokoro reads the same sentence, lined up in time with the real speaker. The model has to turn it into that speaker. This is what the app asks of it.',
+              'About half of the training used matched pairs. The voice embedding always came from another recording of the speaker, so it could not give away the answer.',
+            ]}
+          />
+        </Card>
         <Disclosure title="Inside our model" note="Layers and activation functions">
           <DataTable
             caption="Inside our model"
@@ -316,12 +339,12 @@ export default function About() {
             rows={rows([
               [
                 'Generator',
-                'Eight dilated convolution blocks. AdaIN layers add the voice embedding in each one. GELU and GLU activations',
+                'Eight dilated convolution blocks. AdaIN layers add the voice embedding in each one. Gated (tanh × sigmoid), GELU and SiLU activations',
                 fill(model.params_generator_m, ' M'),
               ],
               [
                 'Discriminator',
-                'Training only. Tells real spectrograms from generated ones, to avoid blurry sound',
+                'Training only. Four small networks tell real spectrograms from generated ones: one sees all bands, the others the low, middle or high ones. This avoids blurry sound',
                 fill(model.params_discriminator_m, ' M'),
               ],
             ])}
@@ -338,7 +361,7 @@ export default function About() {
               ['Framework', fill(model.framework)],
               [
                 'Loss (weight)',
-                '[fill]. The earlier run used: mel (10), cepstral (5), voice (3, stage 2 only), change over time (2), feature matching (2), contour (1.5), frequency band (1), voiced or not (0.5), adversarial (0.125)',
+                'Mel (10), cepstral (5), change over time (2), feature matching (2), frequency band (1), voiced or not (0.5), adversarial (0.125 for echo 1, 1.0 for echo 2). The earlier run also used voice (3, stage 2 only) and contour (1.5)',
               ],
               ['Optimizer', fill(model.optimizer)],
               ['Learning rate', fill(model.learning_rate)],
@@ -411,7 +434,10 @@ export default function About() {
       </Section>
 
       <Section number="04" chip="Experiments" title="What we tried">
-        <p>We change one thing at a time, to see what makes the result sound more like the user.</p>
+        <p className="max-w-intro">
+          Stages 1 and 2 are our baseline. Echo 1 replaced several parts at once. Echo 2 changes one
+          thing: a stronger GAN. The rows below them are planned or cancelled runs.
+        </p>
         <DataTable
           caption="Experiments"
           columns={['Run', 'What changes', 'SECS ↑', 'MCD ↓', 'Val loss ↓', 'Train time']}
@@ -420,8 +446,8 @@ export default function About() {
               r.run,
               r.change,
               fill(r.secs),
-              fill(r.val_mcd, ' dB'),
-              r.val_loss === null ? '[fill]' : Number(r.val_loss).toFixed(3),
+              typeof r.val_mcd === 'number' ? `${r.val_mcd} dB` : fill(r.val_mcd),
+              typeof r.val_loss === 'number' ? r.val_loss.toFixed(3) : fill(r.val_loss),
               fill(r.train_min, ' min'),
             ]),
             ...data.experiments.map((e) =>
@@ -436,18 +462,20 @@ export default function About() {
               'MCD: how far the sound is from the real recording. Lower is better. Measured when rebuilding a recording, not when changing its voice.',
               'MCD in the app is a different test: the model reads the last seconds of your sample without having heard them, and we compare that with the real ones. Do not compare it with the MCD on this page.',
               'Stages 1 and 2 show the last epoch, which was also the best one.',
+              'Echo 1 and echo 2 were not scored during training (—). We use their last checkpoint, after 30,000 steps.',
             ]}
           />
         </Disclosure>
       </Section>
 
       <Section number="05" chip="Analysis" title="What we found">
-        <Card tint="highlight" title="Our models do not copy the voice yet">
+        <Card tint="highlight" title="Our models copy the voice only a little">
           <p className="max-w-intro">
-            Echo 1 scores 0.26 for the target voice and 0.33 for the voice we started from. Echo 2
-            is about the same: 0.25 and 0.34. Two real clips of one person score 0.64. Our earlier
-            run scored 0.98 with the encoder it was trained with, but only 0.35 here, so we only
-            trust a separate judge.
+            When they read text, as in the app, echo 1 is closer to the target voice than to the
+            standard voice in 22 of 25 tests, and echo 2 in 19 of 25. But they score only 0.32 and
+            0.36, while two real clips of one person score 0.64. Starting from a real recording, as
+            in the table, they mostly keep the original voice. Our earlier run scored 0.98 with the
+            encoder it was trained with, but only 0.35 here, so we only trust a separate judge.
           </p>
         </Card>
         <DataTable
@@ -456,9 +484,24 @@ export default function About() {
           rows={rows(data.judge.map((j) => [j.audio, j.target, j.source, j.closer]))}
         />
         <p>
-          The charts and findings below are from our earlier run, stages 1 and 2. Training logs of
-          echo 1 and echo 2: [fill]
+          Our training notebook gave echo 2 another {notebook.tests} tests (10 sentences in 13
+          voices), with another judge, WavLM. It scored {notebook.target} for the target voice and{' '}
+          {notebook.source} for the standard voice, and was closer to the target in{' '}
+          {notebook.closer} tests. Two real clips of one person score {notebook.same_person}. About{' '}
+          {notebook.wrong_words_percent}% of the words were wrong. The two judges use different
+          scales, so compare within a test, not between them.
         </p>
+        <h3 className="type-heading-3">Training echo 2</h3>
+        <Grid cols={2}>
+          {data.echo2_curves.map((c) => (
+            <Curve key={c.name} {...c} steps={30000} />
+          ))}
+        </Grid>
+        <p className="max-w-intro">
+          The spectrogram loss kept falling, and neither side of the GAN collapsed. This run had no
+          validation loss, so these charts cannot show overfitting. Training log of echo 1: [fill]
+        </p>
+        <h3 className="type-heading-3">Our earlier run, stages 1 and 2</h3>
         <Grid cols={2}>
           {data.curves.series.slice(0, 2).map((c) => (
             <Curve key={c.name} {...c} />
@@ -611,7 +654,7 @@ export default function About() {
               ['Server', 'Python 3.12, FastAPI, SQLite'],
               ['Models', 'PyTorch, Transformers, SpeechBrain'],
               ['Runs on', 'RTX 4060 with 8 GB of memory'],
-              ['Trained on', 'Google Colab. GPU: [fill]'],
+              ['Trained on', 'Google Colab. Our notebook asks for a T4 GPU'],
             ])}
           />
         </Disclosure>
@@ -626,7 +669,11 @@ export default function About() {
             </p>
           </Card>
           <Card title="AI mistakes we found">
-            <p>[fill]</p>
+            <p>
+              AI rebuilt our generator from its saved weights and guessed some layers wrong. It ran
+              without an error, but copied voices worse. Comparing it with our training code showed
+              the mistake.
+            </p>
           </Card>
           <Card title="What we decided ourselves">
             <p>[fill]</p>
@@ -647,7 +694,11 @@ export default function About() {
                 'Picked the fonts and colors ourselves',
               ],
               ['Claude Code', 'Code for the web app and server', '[fill]'],
-              ['Claude Code', 'Rebuilding missing model code from saved weights', '[fill]'],
+              [
+                'Claude Code',
+                'Rebuilding missing model code from saved weights',
+                'Compared it with our training code, found mistakes and replaced it',
+              ],
               ['Claude Code', 'Reading training logs and drafting this page', '[fill]'],
             ])}
           />

@@ -164,7 +164,7 @@ docs/     Product brief, architecture, design system and guides
 
 ## Results
 
-Scores will be added here once the trained models have been evaluated. We only report numbers from real runs.
+The scores so far, and how they were measured, are in [Model integration](docs/MODEL_INTEGRATION.md). Our models were trained with the code in [voice-over-gan](https://github.com/reygish/voice-over-gan). We only report numbers from real runs.
 
 ## Privacy and responsible use
 

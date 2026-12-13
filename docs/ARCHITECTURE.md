@@ -1,5 +1,9 @@
 # echo — architecture
 
+![The whole system](diagrams/system.svg)
+
+The same in short:
+
 ```
 Browser (React)  ──HTTP/JSON──▶  FastAPI  ──queue──▶  GPU worker (PyTorch)
   record/upload                   validate             speaker encoder → generator → vocoder → metrics
@@ -41,6 +45,21 @@ Error responses: `{error: {code, message, action}}` with codes `too_noisy`, `too
 
 **MCD** (in dB, lower is better) needs a real recording of the same words, which does not exist for the typed sentence. So `api/mcd.py` cuts off the last 7–10 s of the sample, clones the rest, lets the model read the words of the cut-off part (written down by Whisper), and compares the two after lining them up in time (DTW). It is measured once per voice, model and noise level, so every sentence of that voice shows the same value. `null` if it could not be measured. This extra work is not part of `rtf` and `seconds_total`.
 
+## Our model (echo 1 and echo 2)
+Yellow is the part we trained. Training code: https://github.com/reygish/voice-over-gan. Inputs and scores: `MODEL_INTEGRATION.md`.
+
+![How echo 1 and echo 2 make a voice](diagrams/echo-pipeline.svg)
+
+Inside the generator (yellow = where the voice enters):
+
+![Inside the generator](diagrams/echo-generator.svg)
+
+How it was trained, outside this repo (yellow = the two networks that learn):
+
+![How echo 1 and echo 2 were trained](diagrams/training.svg)
+
+The discriminator is only used in training. Data, losses and settings: `MODEL_INTEGRATION.md`.
+
 ## Folder layout
 ```
 web/
@@ -62,7 +81,7 @@ models/              voice models: code and weights (weights are not in git)
   common.py          ready-made TTS, Whisper and similarity check, shared by the models
   qwen3tts/          default for now (ready-made Qwen3-TTS 0.6B Base)
   knnvc/             ready-made kNN-VC
-  echo1/             our echo 1: final.pt, and the code for both echo models
+  echo1/             our echo 1: final.pt, and the code for both echo models (must match the training code)
   echo2/             our echo 2: final.pt only
   pretrained/        ready-made models, downloaded on first use
   archive/           original training output (vc_fix_run)

@@ -1,12 +1,13 @@
 """Our models echo 1 and echo 2: the voice converters we trained (30,000 steps each).
 
-Both have the same design and settings, only the weights differ, so echo 2 uses this code too.
+Both have the same design, so echo 2 uses this code too. It was trained with a stronger GAN loss.
 
 It changes one voice into another and cannot read text, so:
 text -> Kokoro (ready-made TTS) -> our generator -> HiFi-GAN (ready-made vocoder).
 
-final.pt says the content comes from XLS-R layer 15, but not how the other inputs were made. We
-found those by testing which settings rebuild real recordings best (docs/MODEL_INTEGRATION.md).
+The generator and its inputs must match the training code exactly, or the voice is not copied:
+https://github.com/reygish/voice-over-gan (vendor/models.py, features.py, cache.py).
+final.pt loads without an error even when the activations or dilations are wrong.
 """
 
 import json
@@ -23,12 +24,17 @@ from models import common
 from models.common import DEVICE
 
 MODELS = Path(__file__).parents[1]
-MEL_STATS = Path(__file__).with_name("mel_stats.json")  # from our mel_speaker_encoder.pt
+MEL_STATS = Path(__file__).with_name("mel_stats.json")  # from configs/ in the training code
 RATE, HOP, N_FFT, MELS = 22050, 256, 1024, 80
 SPEECH_RATE = 16000  # XLS-R and ECAPA
 XLSR = "facebook/wav2vec2-xls-r-300m"
 XLSR_REVISION = "1a640f32ac3e39899438a2931f9924c02f080a54"
 XLSR_LAYER = 15  # "xlsr:15" in the config saved in final.pt
+
+
+def _trim(wav: np.ndarray) -> np.ndarray:
+    """Without the silence at both ends, as in training."""
+    return librosa.effects.trim(wav, top_db=40)[0]
 
 
 class AdaIN(nn.Module):
@@ -49,7 +55,8 @@ class GeneratorBlock(nn.Module):
         self.pw_gate, self.pw_out = nn.Conv1d(dim, dim * 2, 1), nn.Conv1d(dim, dim, 1)
 
     def forward(self, x, speaker):
-        return x + self.pw_out(F.glu(self.pw_gate(self.adain(self.dwconv(x), speaker)), 1))
+        a, b = self.pw_gate(self.adain(self.dwconv(x), speaker)).chunk(2, 1)
+        return x + self.pw_out(torch.tanh(a) * torch.sigmoid(b))
 
 
 class Generator(nn.Module):
@@ -61,16 +68,18 @@ class Generator(nn.Module):
             nn.Conv1d(content, 128, 1),
             nn.InstanceNorm1d(128),
             nn.GELU(),
-            nn.Conv1d(128, 128, 3, 1, 1),
+            nn.Conv1d(128, 128, 3, padding=1),
+            nn.InstanceNorm1d(128),
+            nn.GELU(),
         )
         self.f0_enc = nn.Sequential(
             nn.Conv1d(2, 64, 5, padding=2), nn.GELU(), nn.Conv1d(64, 64, 3, padding=1), nn.GELU()
         )
         self.in_fuse = nn.Conv1d(dim, dim, 1)
         self.spk_mlp = nn.Sequential(
-            nn.Linear(speaker, dim), nn.GELU(), nn.Linear(dim, dim), nn.GELU()
+            nn.Linear(speaker, dim), nn.SiLU(), nn.Linear(dim, dim), nn.SiLU()
         )
-        self.blocks = nn.ModuleList(GeneratorBlock(dim, d) for d in (1, 2, 3, 1, 2, 3, 1, 2))
+        self.blocks = nn.ModuleList(GeneratorBlock(dim, d) for d in (1, 2, 4, 1, 1, 2, 4, 1))
         self.out_adain = AdaIN(dim)
         self.mel_head = nn.Sequential(
             nn.GELU(), nn.Conv1d(dim, dim, 3, padding=1), nn.GELU(), nn.Conv1d(dim, MELS, 1)
@@ -121,7 +130,7 @@ class EchoModel:
 
     @torch.inference_mode()
     def embed(self, wav: np.ndarray) -> np.ndarray:
-        audio = AF.resample(torch.tensor(wav, device=DEVICE), RATE, SPEECH_RATE)
+        audio = AF.resample(torch.tensor(_trim(wav), device=DEVICE), RATE, SPEECH_RATE)
         return F.normalize(self.encoder.encode_batch(audio[None]).flatten(), dim=0).cpu().numpy()
 
     def voiceprint(self, wav: np.ndarray) -> np.ndarray:
@@ -129,12 +138,12 @@ class EchoModel:
 
     @torch.inference_mode()
     def generate_mel(self, text: str, embedding: np.ndarray, progress) -> torch.Tensor:
-        speech = common.speak(text, RATE, progress)
-        frames = speech.numel() // HOP
+        speech = _trim(common.speak(text, RATE, progress).cpu().numpy())
+        frames = 1 + speech.size // HOP
 
-        pitch = self._pitch(speech.cpu().numpy(), frames)
+        pitch = self._pitch(speech, frames)
         progress(0.7)
-        content = self._content(speech, frames)
+        content = self._content(torch.tensor(speech, device=DEVICE), frames)
         progress(0.9)
 
         mel = self.generator(content, pitch, torch.tensor(embedding, device=DEVICE)[None])[0]
@@ -146,21 +155,20 @@ class EchoModel:
         audio = AF.resample(speech, RATE, SPEECH_RATE)
         audio = (audio - audio.mean()) / (audio.var() + 1e-7).sqrt()
         content = self.xlsr(audio[None], output_hidden_states=True).hidden_states[XLSR_LAYER]
-        content = F.layer_norm(content, content.shape[-1:]).transpose(1, 2)
-        return F.interpolate(content, size=frames, mode="linear")
+        return F.interpolate(content.transpose(1, 2), size=frames, mode="linear")
 
     @staticmethod
     def _pitch(wav: np.ndarray, frames: int) -> torch.Tensor:
         """Two channels: log pitch as a z-score within the sentence, and voiced or not."""
         f0, voiced, _ = librosa.pyin(
-            wav, sr=RATE, fmin=60, fmax=500, frame_length=N_FFT, hop_length=HOP
+            wav, sr=RATE, fmin=65, fmax=500, frame_length=N_FFT, hop_length=HOP
         )
         z = np.zeros(f0.size, np.float32)
-        if voiced.any():
+        if voiced.sum() > 2:
             log_f0 = np.log(f0[voiced])
-            z[voiced] = (log_f0 - log_f0.mean()) / (log_f0.std() + 1e-5)
-        pitch = torch.tensor(np.stack([z, voiced.astype(np.float32)]), device=DEVICE)
-        return F.interpolate(pitch[None], size=frames)
+            z[voiced] = np.clip((log_f0 - log_f0.mean()) / (log_f0.std() + 1e-4), -3, 3)
+        pitch = np.stack([z, voiced.astype(np.float32)])[:, :frames]
+        return torch.tensor(pitch, device=DEVICE)[None]
 
     @torch.inference_mode()
     def vocode(self, mel: torch.Tensor) -> np.ndarray:

@@ -1,9 +1,9 @@
 {
-  "_note": "Every value comes from a real run. Leave null until you have it; the page then shows [fill]. model comes from models/echo1/final.pt; models/echo2/final.pt has the same settings. The stage 1 and 2 runs, curves and errors come from models/archive/vc_fix_run (checkpoints, history.json, report.csv); judge and the final SECS come from docs/MODEL_INTEGRATION.md.",
+  "_note": "Every value comes from a real run. Leave null until you have it; the page then shows [fill]. model comes from models/echo1/final.pt; models/echo2/final.pt has the same settings, except the adversarial loss weight (1.0 instead of 0.125). The stage 1 and 2 runs, curves and errors come from models/archive/vc_fix_run (checkpoints, history.json, report.csv); judge and the final SECS come from docs/MODEL_INTEGRATION.md. Split, echo2_curves, notebook and the training time of echo 2 come from https://github.com/reygish/voice-over-gan (configs/splits.json and the output saved in notebooks/run_colab.ipynb).",
   "dataset": {
     "name": "LibriTTS",
     "hours": null,
-    "speakers": null,
+    "speakers": 239,
     "sample_rate_khz": 22.05,
     "clip_min_s": null,
     "clip_max_s": null,
@@ -16,9 +16,9 @@
       "Other": null
     },
     "split": {
-      "Train": null,
-      "Val": null,
-      "Test": null
+      "Train": 91.3,
+      "Val": 3.9,
+      "Test": 4.8
     }
   },
   "model": {
@@ -32,42 +32,33 @@
     "seed": 42,
     "params_generator_m": "2.00",
     "params_discriminator_m": 0.76,
-    "why_settings": null
+    "why_settings": "Same length, batch size and seed for every run, so runs can be compared. XLS-R layer 15 won against layers 6, 9 and 12 on the validation speakers"
   },
   "experiments": [
     {
-      "run": "Baseline",
-      "change": "Default config, no augmentation",
-      "why": "The point of comparison",
+      "run": "No matched pairs",
+      "change": "echo 1, trained on real speakers only",
+      "why": "Shows what matched pairs add",
       "secs": null,
       "mcd": null,
-      "val_loss": null,
+      "val_loss": "—",
       "train_time": null
     },
     {
-      "run": "Exp 1 · Learning rate",
-      "change": null,
-      "why": "Shows how sensitive training is to step size",
-      "secs": null,
-      "mcd": null,
-      "val_loss": null,
-      "train_time": null
+      "run": "No GAN",
+      "change": "echo 1 without the discriminator. Cancelled",
+      "why": "Shows what the GAN adds",
+      "secs": "—",
+      "mcd": "—",
+      "val_loss": "—",
+      "train_time": "—"
     },
     {
-      "run": "Exp 2 · Augmentation",
-      "change": "+ noise & speed augmentation",
-      "why": "May help with noisy or fast recordings",
-      "secs": null,
-      "mcd": null,
-      "val_loss": null,
-      "train_time": null
-    },
-    {
-      "run": "Reference · XTTS",
-      "change": "Off-the-shelf, not trained by us",
-      "why": "Shows the gap to a ready-made cloner",
-      "secs": null,
-      "mcd": null,
+      "run": "HuBERT",
+      "change": "HuBERT instead of XLS-R for what is said. Cancelled",
+      "why": "Compares two content models",
+      "secs": "—",
+      "mcd": "—",
       "val_loss": "—",
       "train_time": "—"
     }
@@ -162,12 +153,20 @@
       "train_min": 31
     },
     {
-      "run": "Final model",
-      "change": "New run: XLS-R for what is said, ready-made ECAPA as the voice encoder",
-      "val_mcd": null,
-      "val_loss": null,
-      "secs": 0.26,
+      "run": "echo 1",
+      "change": "New run: XLS-R for what is said, ready-made ECAPA as the voice encoder, and matched pairs",
+      "val_mcd": "—",
+      "val_loss": "—",
+      "secs": 0.24,
       "train_min": null
+    },
+    {
+      "run": "echo 2",
+      "change": "Same as echo 1, with the adversarial loss 8 times stronger (1.0 instead of 0.125)",
+      "val_mcd": "—",
+      "val_loss": "—",
+      "secs": 0.28,
+      "train_min": 203
     }
   ],
   "curves": {
@@ -222,15 +221,15 @@
   "judge": [
     {
       "audio": "echo 1 (ours)",
-      "target": 0.26,
-      "source": 0.33,
-      "closer": "7 of 15"
+      "target": 0.24,
+      "source": 0.38,
+      "closer": "1 of 15"
     },
     {
       "audio": "echo 2 (ours)",
-      "target": 0.25,
-      "source": 0.34,
-      "closer": "6 of 15"
+      "target": 0.28,
+      "source": 0.39,
+      "closer": "4 of 15"
     },
     {
       "audio": "Our earlier run, stage 2",
@@ -316,5 +315,59 @@
       "name": "Fricatives (s, f, th)",
       "detail": "Hissy or smeared consonants"
     }
-  ]
+  ],
+  "echo2_curves": [
+    {
+      "name": "Spectrogram loss",
+      "values": [
+        0.4708, 0.4216, 0.4105, 0.4013, 0.3928, 0.3874, 0.3825, 0.3762, 0.3715, 0.3663, 0.3637,
+        0.3609, 0.3569, 0.3556, 0.3532, 0.3499, 0.3489, 0.3461, 0.3431, 0.3434, 0.3405, 0.3384,
+        0.3358, 0.336, 0.3341, 0.3321, 0.3316, 0.3305, 0.3306, 0.3287, 0.3273, 0.3257, 0.3259,
+        0.3241, 0.3237, 0.3228, 0.3232, 0.3221, 0.3219, 0.3224, 0.3197, 0.3198, 0.3192, 0.3185,
+        0.3178, 0.3176, 0.3173, 0.3159, 0.3165, 0.3165, 0.315, 0.3151, 0.315, 0.3137, 0.3141,
+        0.3148, 0.3137, 0.3139, 0.3142, 0.3129
+      ]
+    },
+    {
+      "name": "Discriminator loss",
+      "values": [
+        0.8711, 0.8773, 0.8754, 0.8797, 0.8903, 0.8829, 0.8833, 0.8807, 0.877, 0.8838, 0.884,
+        0.8824, 0.8847, 0.8905, 0.8868, 0.8901, 0.8926, 0.8932, 0.8972, 0.89, 0.8912, 0.8967,
+        0.8924, 0.8947, 0.8927, 0.8922, 0.8916, 0.8915, 0.8881, 0.8861, 0.8851, 0.8891, 0.8859,
+        0.8799, 0.8834, 0.8804, 0.8831, 0.8802, 0.8788, 0.8775, 0.8761, 0.8752, 0.874, 0.8737,
+        0.8739, 0.8692, 0.8691, 0.8681, 0.8677, 0.8657, 0.866, 0.8648, 0.8613, 0.8607, 0.859,
+        0.8567, 0.8545, 0.8532, 0.851, 0.8487
+      ]
+    },
+    {
+      "name": "Adversarial loss",
+      "values": [
+        1.3537, 1.299, 1.2987, 1.282, 1.249, 1.2578, 1.2572, 1.263, 1.2679, 1.2463, 1.2477, 1.2496,
+        1.2412, 1.2324, 1.234, 1.2272, 1.2202, 1.2173, 1.2084, 1.2178, 1.2124, 1.2053, 1.2078,
+        1.2047, 1.2033, 1.2042, 1.2022, 1.2024, 1.2063, 1.2059, 1.2063, 1.2008, 1.2017, 1.2096,
+        1.2013, 1.2051, 1.2006, 1.2015, 1.2035, 1.203, 1.202, 1.2019, 1.2024, 1.201, 1.1981, 1.2038,
+        1.2013, 1.2017, 1.2015, 1.2029, 1.2015, 1.203, 1.2067, 1.2065, 1.2088, 1.211, 1.2133,
+        1.2149, 1.2178, 1.2204
+      ]
+    },
+    {
+      "name": "Feature matching loss",
+      "values": [
+        0.0873, 0.0667, 0.0602, 0.0552, 0.0521, 0.0509, 0.0503, 0.0504, 0.0496, 0.0488, 0.0487,
+        0.0488, 0.0485, 0.0482, 0.048, 0.0477, 0.0478, 0.0479, 0.0479, 0.0483, 0.0486, 0.0487,
+        0.0485, 0.0487, 0.049, 0.0493, 0.0497, 0.0499, 0.0504, 0.0509, 0.0509, 0.051, 0.0512,
+        0.0515, 0.0517, 0.052, 0.0525, 0.0527, 0.0529, 0.0532, 0.0532, 0.0536, 0.0538, 0.0541,
+        0.0543, 0.0546, 0.0549, 0.0551, 0.0556, 0.056, 0.0561, 0.0565, 0.0568, 0.0568, 0.0572,
+        0.0576, 0.0577, 0.058, 0.0583, 0.0584
+      ]
+    }
+  ],
+  "notebook": {
+    "tests": 130,
+    "target": 0.89,
+    "source": 0.6,
+    "closer": 126,
+    "same_person": 0.95,
+    "wrong_words_percent": 1
+  }
 }

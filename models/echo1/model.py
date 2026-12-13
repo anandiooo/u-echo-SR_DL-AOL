@@ -1,4 +1,6 @@
-"""Our model: the voice converter we trained (final.pt, 30,000 steps).
+"""Our models echo 1 and echo 2: the voice converters we trained (30,000 steps each).
+
+Both have the same design and settings, only the weights differ, so echo 2 uses this code too.
 
 It changes one voice into another and cannot read text, so:
 text -> Kokoro (ready-made TTS) -> our generator -> HiFi-GAN (ready-made vocoder).
@@ -20,7 +22,7 @@ from torch import nn
 from models import common
 from models.common import DEVICE
 
-CHECKPOINT = Path(__file__).with_name("final.pt")
+MODELS = Path(__file__).parents[1]
 MEL_STATS = Path(__file__).with_name("mel_stats.json")  # from our mel_speaker_encoder.pt
 RATE, HOP, N_FFT, MELS = 22050, 256, 1024, 80
 SPEECH_RATE = 16000  # XLS-R and ECAPA
@@ -83,20 +85,22 @@ class Generator(nn.Module):
         return self.mel_head(self.out_adain(x, speaker))
 
 
-class OurModel:
+class EchoModel:
     sample_rate = RATE
     is_stub = False
 
-    def __init__(self) -> None:
+    def __init__(self, folder: str) -> None:
+        """folder: where final.pt is, inside models/."""
         from speechbrain.inference.speaker import EncoderClassifier
         from speechbrain.inference.vocoders import HIFIGAN
         from transformers import Wav2Vec2Model
 
-        if not CHECKPOINT.exists():
-            raise FileNotFoundError(f"{CHECKPOINT} is missing. See docs/MODEL_INTEGRATION.md.")
+        checkpoint = MODELS / folder / "final.pt"
+        if not checkpoint.exists():
+            raise FileNotFoundError(f"{checkpoint} is missing. See docs/MODEL_INTEGRATION.md.")
         self.generator = Generator()
         self.generator.load_state_dict(
-            torch.load(CHECKPOINT, map_location="cpu", weights_only=True)["gen"]
+            torch.load(checkpoint, map_location="cpu", weights_only=True)["gen"]
         )
         self.generator.to(DEVICE).eval()
         stats = json.loads(MEL_STATS.read_text())

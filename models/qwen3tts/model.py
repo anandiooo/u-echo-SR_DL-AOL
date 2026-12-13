@@ -10,17 +10,13 @@ busy and a sentence takes several times longer. It needs an NVIDIA GPU.
 
 import numpy as np
 import torch
-import torchaudio.functional as AF
 from faster_qwen3_tts import FasterQwen3TTS
 from huggingface_hub import snapshot_download
-from transformers import WhisperForConditionalGeneration, WhisperProcessor
 
 from models import common
 
 REPO = "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
 REVISION = "5d83992436eae1d760afd27aff78a71d676296fc"
-WHISPER = "openai/whisper-base.en"
-WHISPER_RATE = 16000
 
 CLIP_S = 15  # longest clip the model continues from
 PAUSE_S = 0.5  # silence after the clip, so its last sound does not leak into the result
@@ -34,16 +30,13 @@ class Qwen3TtsModel:
     def __init__(self) -> None:
         self.tts = FasterQwen3TTS.from_pretrained(snapshot_download(REPO, revision=REVISION))
         self.tts.warmup()  # otherwise the first job pays for it
-        self.processor = WhisperProcessor.from_pretrained(WHISPER)
-        whisper = WhisperForConditionalGeneration.from_pretrained(WHISPER)
-        self.whisper = whisper.to(common.DEVICE).eval()
-        common.load_judge()
+        common.load_checks()
 
     @torch.inference_mode()
     def embed(self, wav: np.ndarray):
         """Not only an embedding: also the clip as sound codes, and its words."""
         clip = self._clip(wav)
-        words = self._transcribe(clip)
+        words = common.transcribe(clip, self.sample_rate)
         clip = np.pad(clip, (0, int(PAUSE_S * self.sample_rate)))
         prompt = self.tts.model.create_voice_clone_prompt(
             (clip, self.sample_rate),
@@ -60,17 +53,7 @@ class Qwen3TtsModel:
         end = CLIP_S * self.sample_rate
         if wav.size <= end:
             return wav
-        size = self.sample_rate // 10
-        tail = wav[end // 2 : end]
-        frames = tail[: tail.size // size * size].reshape(-1, size)
-        quietest = int(np.argmin((frames**2).mean(1)))
-        return wav[: end // 2 + quietest * size + size // 2]
-
-    def _transcribe(self, wav: np.ndarray) -> str:
-        audio = AF.resample(torch.tensor(wav), self.sample_rate, WHISPER_RATE).numpy()
-        inputs = self.processor(audio, sampling_rate=WHISPER_RATE, return_tensors="pt")
-        ids = self.whisper.generate(inputs.input_features.to(common.DEVICE))
-        return self.processor.batch_decode(ids, skip_special_tokens=True)[0].strip()
+        return wav[: common.quietest(wav, end // 2, end, self.sample_rate)]
 
     def generate_mel(self, text: str, embedding, progress) -> np.ndarray:
         """Returns the waveform: Qwen3-TTS writes sound codes and decodes them in one call."""

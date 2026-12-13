@@ -1,4 +1,4 @@
-"""Audio in and out: decoding uploads, checking quality, mixing noise, writing WAV."""
+"""Audio in and out: decoding uploads, checking quality, mixing noise, writing WAV and MP3."""
 
 import io
 import struct
@@ -9,6 +9,8 @@ import numpy as np
 
 import config
 import errors
+
+MP3_BIT_RATE = 128_000
 
 
 def decode(data: bytes, sample_rate: int) -> np.ndarray:
@@ -66,6 +68,20 @@ def write_wav(path, wav: np.ndarray, sample_rate: int) -> None:
         f.setsampwidth(2)
         f.setframerate(sample_rate)
         f.writeframes(pcm.tobytes())
+
+
+def to_mp3(path, info: dict[str, str]) -> bytes:
+    """Convert a WAV file to MP3 at the same sample rate. Takes the same details as add_info."""
+    names = {"INAM": "title", "IART": "artist", "ICRD": "date", "ICMT": "comment"}
+    out = io.BytesIO()
+    with av.open(str(path)) as source, av.open(out, "w", format="mp3") as target:
+        target.metadata.update({names[k]: v for k, v in info.items() if k in names})
+        stream = target.add_stream("libmp3lame", rate=source.streams.audio[0].rate, layout="mono")
+        stream.bit_rate = MP3_BIT_RATE
+        for frame in source.decode(audio=0):
+            target.mux(stream.encode(frame))
+        target.mux(stream.encode(None))
+    return out.getvalue()
 
 
 def add_info(path, info: dict[str, str]) -> None:

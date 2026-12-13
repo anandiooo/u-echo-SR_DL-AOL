@@ -1,5 +1,5 @@
 {
-  "_note": "Every value comes from a real run. Leave null until you have it; the page then shows [fill]. model comes from models/ours/final.pt. The stage 1 and 2 runs, curves and errors come from models/archive/vc_fix_run (checkpoints, history.json, report.csv); judge and the final SECS come from docs/MODEL_INTEGRATION.md.",
+  "_note": "Every value comes from a real run. Leave null until you have it; the page then shows [fill]. model comes from models/echo1/final.pt; models/echo2/final.pt has the same settings. The stage 1 and 2 runs, curves and errors come from models/archive/vc_fix_run (checkpoints, history.json, report.csv); judge and the final SECS come from docs/MODEL_INTEGRATION.md.",
   "dataset": {
     "name": "LibriTTS",
     "hours": null,
@@ -221,10 +221,16 @@
   },
   "judge": [
     {
-      "audio": "Our final model",
+      "audio": "echo 1 (ours)",
       "target": 0.26,
       "source": 0.33,
       "closer": "7 of 15"
+    },
+    {
+      "audio": "echo 2 (ours)",
+      "target": 0.25,
+      "source": 0.34,
+      "closer": "6 of 15"
     },
     {
       "audio": "Our earlier run, stage 2",

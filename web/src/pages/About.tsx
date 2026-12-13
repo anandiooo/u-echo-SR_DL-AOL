@@ -434,6 +434,7 @@ export default function About() {
             items={[
               'SECS: how alike two voices are, scored by a model we did not train with. Higher is better. From 15 test pairs.',
               'MCD: how far the sound is from the real recording. Lower is better. Measured when rebuilding a recording, not when changing its voice.',
+              'MCD in the app is a different test: the model reads the last seconds of your sample without having heard them, and we compare that with the real ones. Do not compare it with the MCD on this page.',
               'Stages 1 and 2 show the last epoch, which was also the best one.',
             ]}
           />
@@ -441,21 +442,22 @@ export default function About() {
       </Section>
 
       <Section number="05" chip="Analysis" title="What we found">
-        <Card tint="highlight" title="Our model does not copy the voice yet">
+        <Card tint="highlight" title="Our models do not copy the voice yet">
           <p className="max-w-intro">
-            Our final model scores 0.26 for the target voice and 0.33 for the voice we started from.
-            Two real clips of one person score 0.64. Our earlier run scored 0.98 with the encoder it
-            was trained with, but only 0.35 here, so we only trust a separate judge.
+            Echo 1 scores 0.26 for the target voice and 0.33 for the voice we started from. Echo 2
+            is about the same: 0.25 and 0.34. Two real clips of one person score 0.64. Our earlier
+            run scored 0.98 with the encoder it was trained with, but only 0.35 here, so we only
+            trust a separate judge.
           </p>
         </Card>
         <DataTable
-          caption="Our model compared with a ready-made one, scored by a separate speaker model on 15 test pairs"
+          caption="Our models compared with a ready-made one, scored by a separate speaker model on 15 test pairs"
           columns={['Audio', 'Like the target ↑', 'Like the original ↓', 'Closer to target']}
           rows={rows(data.judge.map((j) => [j.audio, j.target, j.source, j.closer]))}
         />
         <p>
           The charts and findings below are from our earlier run, stages 1 and 2. Training logs of
-          the final model: [fill]
+          echo 1 and echo 2: [fill]
         </p>
         <Grid cols={2}>
           {data.curves.series.slice(0, 2).map((c) => (
@@ -527,8 +529,8 @@ export default function About() {
         <Card tint="highlight" title="Not with our own model yet">
           <p className="max-w-intro">
             The app works from start to finish, but our model does not sound enough like the user.
-            For now the app uses Qwen3-TTS, a ready-made model, by default. You can pick our model
-            from the list.
+            For now the app uses Qwen3-TTS, a ready-made model, by default. You can also pick
+            kNN-VC, or our own echo 1 and echo 2, from the list.
           </p>
         </Card>
         <Grid cols={4}>

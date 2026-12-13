@@ -1,4 +1,4 @@
-"""Ready-made parts shared by the models: text-to-speech and the similarity check."""
+"""Ready-made parts shared by the models: text-to-speech, speech-to-text, similarity check."""
 
 from functools import cache
 from pathlib import Path
@@ -14,6 +14,8 @@ DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 TTS_RATE = 24000
 TTS_VOICE = "af_heart"
 JUDGE_RATE = 16000
+WHISPER = "openai/whisper-base.en"
+WHISPER_RATE = 16000
 
 
 def speechbrain_options(name: str) -> dict:
@@ -43,15 +45,24 @@ def _judge():
     )
 
 
-def load_judge() -> None:
-    """Load it now, so it does not count towards a job's timings."""
+@cache
+def _whisper():
+    from transformers import WhisperForConditionalGeneration, WhisperProcessor
+
+    model = WhisperForConditionalGeneration.from_pretrained(WHISPER).to(DEVICE).eval()
+    return WhisperProcessor.from_pretrained(WHISPER), model
+
+
+def load_checks() -> None:
+    """Load what scoring needs now, so it does not count towards a job's timings."""
     _judge()
+    _whisper()
 
 
 def load() -> None:
     """The same, for models that also need the text-to-speech."""
     _tts()
-    _judge()
+    load_checks()
 
 
 @torch.inference_mode()
@@ -64,6 +75,24 @@ def speak(text: str, rate: int, progress: Progress) -> torch.Tensor:
             parts.append(result.audio)
         progress(0.3)
     return AF.resample(torch.cat(parts).to(DEVICE), TTS_RATE, rate)
+
+
+@torch.inference_mode()
+def transcribe(wav: np.ndarray, rate: int) -> str:
+    """The words in up to 30 s of speech."""
+    processor, model = _whisper()
+    audio = AF.resample(torch.tensor(wav), rate, WHISPER_RATE).numpy()
+    inputs = processor(audio, sampling_rate=WHISPER_RATE, return_tensors="pt")
+    ids = model.generate(inputs.input_features.to(DEVICE))
+    return processor.batch_decode(ids, skip_special_tokens=True)[0].strip()
+
+
+def quietest(wav: np.ndarray, start: int, end: int, rate: int) -> int:
+    """The quietest moment between two positions: a place to cut without splitting a word."""
+    size = rate // 10
+    part = wav[start:end]
+    frames = part[: part.size // size * size].reshape(-1, size)
+    return start + int(np.argmin((frames**2).mean(1))) * size + size // 2
 
 
 @torch.inference_mode()

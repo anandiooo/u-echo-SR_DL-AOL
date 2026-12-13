@@ -18,7 +18,7 @@ Home is one page. Its "studio card" holds a vertical 3-step stepper: ① Your vo
 2. **① Your voice:** read the passage out loud and record it, or upload a file (30 seconds to 1 minute). The backend checks duration and noise → "Sounds clear" or an error. Afterwards: play it back or "Re-record".
 3. **② Your words:** type English text (max 500 characters) or start from a sample sentence, choose a model, "Make it speak". Opens when ① is done.
 4. **③ Listen, generating:** the waveform grows as audio is generated, with the four real pipeline stages and their timings. Cancel.
-5. **③ Listen, result:** switch between Original and AI voice, play, "NN% sounds like you" (real SECS), Download, Try another sentence, "For the nerds" (SECS, MCD, RTF, checkpoint, Add noise, Compare models), rating (Not really / Kinda / Spot on). "Edit" reopens ②.
+5. **③ Listen, result:** switch between Original and AI voice, play, "NN% sounds like you" (real SECS), Download WAV or MP3, Try another sentence, "For the nerds" (SECS, MCD, RTF, checkpoint, Add noise, Compare models), rating (Not really / Kinda / Spot on). "Edit" reopens ②.
 6. **Good to know:** why 30 seconds, voice safety, how it works.
 7. **What is echo?** (separate page): problem, data, model, experiments, analysis, real-world fit, the app, AI usage, conclusion, team. Covers the course brief (see `BRIEF_CHECKLIST.md`). Values come from experiment JSON, not hardcoded.
 

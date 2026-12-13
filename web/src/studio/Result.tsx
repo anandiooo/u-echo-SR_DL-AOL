@@ -33,9 +33,10 @@ function NerdPanel({ job, run }: { job: Job; run: Run }) {
     }
   };
 
+  const mcd = job.metrics?.mcd;
   const facts = [
     ['Voice similarity (SECS)', number(job.metrics?.secs)],
-    ['Mel distortion (MCD)', '—'], // needs a reference recording, so the API doesn't measure it
+    ['Mel distortion (MCD)', mcd == null ? '—' : `${number(mcd)} dB`],
     ['Real-time factor (RTF)', number(job.metrics?.rtf)],
     ['Total time', `${number(job.metrics?.seconds_total, 1)} s`],
     ['Checkpoint', models.find((m) => m.id === job.model)?.checkpoint ?? '—'],
@@ -230,7 +231,17 @@ export function Result({ job, run }: { job: Job; run: Run }) {
       </div>
       <Morph watch={nerds} className="flex flex-col gap-24">
         <div className="flex flex-wrap items-center gap-12">
-          {url && <ButtonLink download to={`${url}?download=true`} label="Download" />}
+          {url && (
+            <>
+              <ButtonLink download to={`${url}?download=true`} label="Download WAV" />
+              <ButtonLink
+                download
+                variant="secondary"
+                to={`${url}?download=true&format=mp3`}
+                label="Download MP3"
+              />
+            </>
+          )}
           <Button
             variant="secondary"
             label="Try another sentence"

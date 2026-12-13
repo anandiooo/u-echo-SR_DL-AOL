@@ -13,9 +13,9 @@ It is the final project for BINUS **Deep Learning** (COMP6826001) and **Speech R
 
 - Record in the browser, or upload a WAV, MP3 or M4A file (up to 10 MB)
 - Checks the recording's length and background noise before using it
-- Choose between two models: Qwen3-TTS and our own
+- Choose between four models: Qwen3-TTS and kNN-VC (ready-made), and our own echo 1 and echo 2
 - Shows real progress for each stage, with a cancel button
-- Play, download and rate the result (the WAV file says which model made it), compare models, or add noise to test robustness
+- Play, download and rate the result (as WAV or MP3; the file says which model made it), compare models, or add noise to test robustness
 - Logs each run's metrics and rating to a CSV file for analysis
 
 ## Getting started
@@ -40,7 +40,7 @@ cd ..
 
 The first generation downloads the ready-made models (about 3 GB), so it needs internet and takes longer. The default model needs an NVIDIA GPU. A "SoX could not be found" message in the API terminal is harmless.
 
-Already installed echo before? Run `pip install -r api\requirements.txt` again in `echo-env`, because the default model needs new packages. To try our own model too, ask the team for `final.pt` and put it in `models/ours/`. It is not in git.
+Already installed echo before? Run `pip install -r api\requirements.txt` again in `echo-env`, because the default model needs new packages. To try our own models too, ask the team for both `final.pt` files and put them in `models/echo1/` and `models/echo2/`. They are not in git.
 
 **Run the website**
 

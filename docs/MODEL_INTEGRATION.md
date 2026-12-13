@@ -5,14 +5,16 @@
 | In the app | Id in `jobs.csv` | Code | What it is |
 |---|---|---|---|
 | Qwen3-TTS, default | `qwen3tts` | `models/qwen3tts/` | Ready-made voice cloner (0.6B Base), **not trained by us** |
-| Our model | `ours-final` | `models/ours/` | `final.pt`, our voice converter, 30,000 steps |
+| kNN-VC | `knnvc` | `models/knnvc/` | Ready-made voice converter, **not trained by us** |
+| echo 1 (ours) | `echo1` | `models/echo1/` | Our voice converter, 30,000 steps |
+| echo 2 (ours) | `echo2` | `models/echo2/` | Same design and settings as echo 1, other weights. Uses the code in `models/echo1/` |
 
-The list is short on purpose: only add a model when it works. `models/knnvc/` (kNN-VC, a ready-made voice converter) is not in the app. We keep it for the comparisons below. Older rows in `jobs.csv` can also have the ids `knnvc`, `temp` and `temp-stage1` (our earlier run, now in `models/archive/`).
+Only add a model when it works. Older rows in `jobs.csv` can also have the ids `ours-final` (now `echo1`), and `temp` and `temp-stage1` (our earlier run, now in `models/archive/`).
 
-Qwen3-TTS reads the text itself. Our model and kNN-VC convert one voice into another and cannot read text, so a ready-made TTS (Kokoro) speaks the text first. `models/common.py` holds that TTS and the similarity check every model uses.
+Qwen3-TTS reads the text itself. Our models and kNN-VC convert one voice into another and cannot read text, so a ready-made TTS (Kokoro) speaks the text first. `models/common.py` holds that TTS and the similarity check every model uses.
 
 - **Do not report Qwen3-TTS or kNN-VC scores as results of our model.**
-- `final.pt` is not in git. Put it in `models/ours/`.
+- The weights are not in git. Put them in `models/echo1/final.pt` and `models/echo2/final.pt`.
 - The first run downloads the ready-made models (about 3 GB for Qwen3-TTS, 2 GB for our model), so it needs internet and takes a while.
 
 ## Scores
@@ -23,7 +25,7 @@ Measured on 2026-12-12 on an RTX 4060 Laptop. Similarity is scored by two speake
 
 | Model | Similarity, ResNet ↑ | Similarity, ECAPA ↑ | Wrong words (Whisper) ↓ | Seconds per second of audio ↓ |
 |---|---|---|---|---|
-| Our model, `final.pt` | 0.31 | 0.30 | 6% | 0.2 |
+| echo 1 | 0.31 | 0.30 | 6% | 0.2 |
 | Our earlier run, stage 2 | 0.31 | 0.28 | 4% | 0.1 |
 | Qwen3-TTS | 0.55 | 0.56 | 6% | 0.7 |
 | kNN-VC | 0.56 | 0.50 | 11% | 0.1 |
@@ -33,15 +35,18 @@ Measured on 2026-12-12 on an RTX 4060 Laptop. Similarity is scored by two speake
 
 | Audio | Target voice ↑ | Source voice ↓ | Closer to the target |
 |---|---|---|---|
-| Our model, `final.pt` | 0.26 | 0.33 | 7 of 15 |
+| echo 1 | 0.26 | 0.33 | 7 of 15 |
+| echo 2 (measured 2026-12-13) | 0.25 | 0.34 | 6 of 15 |
 | Our earlier run, its own saved audio | 0.35 | 0.29 | 8 of 15 |
 | kNN-VC | 0.61 | 0.17 | 15 of 15 |
 
-Two clips of the same person score 0.64 on average, and clips of different people 0.13. These are small tests, and we do not know if these clips were in the training data of `final.pt`.
+Two clips of the same person score 0.64 on average, and clips of different people 0.13. These are small tests, and we do not know if these clips were in the training data of our models. Echo 2 has not been scored on the 14 sentences yet: [fill].
 
-## How our model is connected
+## How our models are connected
 
-`final.pt` has the generator and its settings (`xlsr:15`, 30,000 steps, batch 32, seed 42), but not the training code. We found the other inputs by rebuilding 30 real clips and comparing the result with the real spectrogram:
+Echo 2 uses the settings found for echo 1. They fit it too: rebuilding the 15 source clips of `eval_stage2` gives a correlation of 0.93 for both echo 1 and echo 2.
+
+`models/echo1/final.pt` has the generator and its settings (`xlsr:15`, 30,000 steps, batch 32, seed 42), but not the training code. We found the other inputs by rebuilding 30 real clips and comparing the result with the real spectrogram:
 
 | Input | What fits | Correlation | Other options |
 |---|---|---|---|
@@ -62,7 +67,7 @@ It is the default because it copies voices far better than our model, and gets f
 - Every run sounds slightly different, because the model samples at random.
 - With noise added to the reference (10 dB), its similarity drops from 0.57 to 0.39 (ECAPA).
 
-The brief wants the app to run the model we trained. Before handing in, move `is_default=True` to our model in `models/registry.py`.
+The brief wants the app to run the model we trained. Before handing in, move `is_default=True` to one of our models in `models/registry.py`.
 
 ## Steps
 
@@ -75,7 +80,7 @@ Everything happens in `models/`. The API queue, stages, progress bar, metrics an
    ```python
    class EchoModel:
        sample_rate = 22050  # the rate your model was trained at
-       is_stub = False  # turns on SECS, RTF and the real UI
+       is_stub = False  # turns on SECS, MCD, RTF and the real UI
 
        def __init__(self, checkpoint): ...  # load weights, .eval(), move to GPU
        def embed(self, wav): ...  # mono float32 numpy -> 1-D numpy embedding
@@ -90,13 +95,13 @@ Everything happens in `models/`. The API queue, stages, progress bar, metrics an
    - `voiceprint` must use a speaker model that was not used in training, otherwise the similarity
      score is too high. Use `common.voiceprint`, as the other models do.
 
-3. Add it to `ENTRIES` in `models/registry.py`, in place of our older model:
+3. Add it to `ENTRIES` in `models/registry.py`, next to the others:
 
    ```python
    Entry("exp2", "Exp 2", lambda: EchoModel("exp2.pt"), checkpoint="exp2.pt", is_default=True)
    ```
 
-Find the weights relative to the file, as `models/ours/model.py` does: `Path(__file__).with_name("exp2.pt")`.
+Find the weights relative to the file, for example `Path(__file__).with_name("exp2.pt")`. If only the weights are new, reuse the class, as echo 2 does.
 
 Restart the API after changing anything in `models/`: `--reload` only watches `api/`.
 

@@ -26,6 +26,12 @@ export interface Job {
   stages: { name: StageName; seconds: number }[];
   progress: number;
   audio_url?: string | null;
-  metrics?: { secs: number | null; rtf: number | null; seconds_total: number } | null;
+  metrics?: {
+    secs: number | null;
+    /** In dB. Measured per voice, model and noise level, not per sentence. */
+    mcd: number | null;
+    rtf: number | null;
+    seconds_total: number;
+  } | null;
   error?: { code: string; message: string; action: string } | null;
 }

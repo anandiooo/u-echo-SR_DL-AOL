@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 import audio
@@ -114,12 +114,19 @@ async def rate_job(job_id: str, body: RatingRequest) -> dict:
 
 
 @app.get("/audio/{job_id}")
-async def get_audio(job_id: str, download: bool = False) -> FileResponse:
+async def get_audio(
+    job_id: str, download: bool = False, format: Literal["wav", "mp3"] = "wav"
+) -> Response:
     job = queue.get(job_id)
     if job.status != "done":
         raise errors.job_not_found()
+    if format == "mp3":
+        mp3 = await asyncio.to_thread(audio.to_mp3, job.path, job.wav_info())
+        name = job.filename.removesuffix(".wav") + ".mp3"
+        headers = {"Content-Disposition": f'attachment; filename="{name}"'} if download else None
+        return Response(mp3, media_type="audio/mpeg", headers=headers)
     return FileResponse(
-        storage.result_path(job_id),
+        job.path,
         media_type="audio/wav",
         filename=job.filename if download else None,
     )

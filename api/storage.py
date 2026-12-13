@@ -19,6 +19,7 @@ COLUMNS = [
     "sample_duration_s",
     "noise_db",
     "secs",
+    "mcd",
     "rtf",
     "seconds_total",
     "rating",
@@ -36,9 +37,12 @@ def init() -> None:
         db.execute(
             """CREATE TABLE IF NOT EXISTS jobs (
                 id TEXT PRIMARY KEY, timestamp TEXT NOT NULL, model TEXT NOT NULL,
-                sample_duration_s REAL, noise_db INTEGER, secs REAL, rtf REAL,
+                sample_duration_s REAL, noise_db INTEGER, secs REAL, mcd REAL, rtf REAL,
                 seconds_total REAL, rating INTEGER)"""
         )
+        # Databases from before 2026-12-13 have no MCD.
+        if "mcd" not in [column[1] for column in db.execute("PRAGMA table_info(jobs)")]:
+            db.execute("ALTER TABLE jobs ADD COLUMN mcd REAL")
 
 
 def sample_path(voice_id: str) -> Path:
@@ -46,6 +50,7 @@ def sample_path(voice_id: str) -> Path:
 
 
 def result_path(job_id: str) -> Path:
+    """Where the audio is written. The finished file gets a clearer name, see Job.tmp_name."""
     return TMP_DIR / f"result-{job_id}.wav"
 
 

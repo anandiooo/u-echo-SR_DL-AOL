@@ -6,6 +6,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 
 import audio
 import config
@@ -37,6 +38,10 @@ class Job:
     metrics: pipeline.Metrics | None = None
     error: errors.ApiError | None = None
     cancel_requested: bool = False
+    path: Path = field(init=False)  # the audio in tmp/, renamed once the job is done
+
+    def __post_init__(self) -> None:
+        self.path = storage.result_path(self.id)
 
     @property
     def active(self) -> bool:
@@ -56,6 +61,16 @@ class Job:
         parts.append(f"{self.made_at:%Y-%m-%d_%H%M%S}")
         return "_".join(parts) + ".wav"
 
+    @property
+    def tmp_name(self) -> str:
+        """The download name plus the voice match and the start of the job id, so it is unique:
+        echo-ai-voice_echo2_2026-12-13_153205_match0.45_c0709c6d.wav"""
+        parts = [self.filename.removesuffix(".wav")]
+        if not self.is_stub:
+            parts.append(f"match{self.metrics.secs:.2f}")
+        parts.append(self.id[:8])
+        return "_".join(parts) + ".wav"
+
     def wav_info(self) -> dict[str, str]:
         """Details saved inside the WAV. Not the typed text, which we never keep."""
         entry = registry.ENTRIES[self.model]
@@ -67,6 +82,8 @@ class Job:
         }
         if not self.is_stub:
             details["Voice match (SECS)"] = f"{self.metrics.secs:.2f}"
+            if self.metrics.mcd is not None:
+                details["Mel distortion (MCD)"] = f"{self.metrics.mcd:.2f} dB"
             details["Real-time factor"] = f"{self.metrics.rtf:.2f}"
         details["Made"] = self.made_at.isoformat(timespec="seconds")
         return {
@@ -161,11 +178,11 @@ class JobQueue:
             job.progress = 1.0
             self._finish(job, "done")
         except Cancelled:
-            storage.result_path(job.id).unlink(missing_ok=True)
+            job.path.unlink(missing_ok=True)
             self._finish(job, "cancelled")
         except Exception:
             log.exception("Job %s failed", job.id)
-            storage.result_path(job.id).unlink(missing_ok=True)
+            job.path.unlink(missing_ok=True)
             job.error = errors.generation_failed()
             self._finish(job, "error")
 
@@ -176,7 +193,8 @@ class JobQueue:
             job.id, job.voice, job.text, job.model, job.noise, job.on_stage, job.on_progress
         )
         job.made_at = datetime.now().astimezone()
-        audio.add_info(storage.result_path(job.id), job.wav_info())
+        audio.add_info(job.path, job.wav_info())
+        job.path = job.path.rename(job.path.with_name(job.tmp_name))
 
     def _finish(self, job: Job, status: str) -> None:
         job.ended = time.perf_counter()
@@ -202,7 +220,7 @@ class JobQueue:
             await asyncio.sleep(60)
             for job in list(self.jobs.values()):
                 if job.ended and time.perf_counter() - job.ended > config.TTL_S:
-                    storage.result_path(job.id).unlink(missing_ok=True)
+                    job.path.unlink(missing_ok=True)
                     del self.jobs[job.id]
             in_use = {job.voice.id for job in self.jobs.values() if job.active}
             for voice in list(self.voices.values()):

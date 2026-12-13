@@ -21,17 +21,23 @@ def _qwen3tts() -> VoiceModel:
     return Qwen3TtsModel()
 
 
-def _ours() -> VoiceModel:
-    from models.ours.model import OurModel
+def _knnvc() -> VoiceModel:
+    from models.knnvc.model import KnnVcModel
 
-    return OurModel()
+    return KnnVcModel()
+
+
+def _echo(folder: str) -> VoiceModel:
+    from models.echo1.model import EchoModel  # echo 1 and echo 2 share their code
+
+    return EchoModel(folder)
 
 
 # Only what users need to choose from. Leave out models that are not ready.
 ENTRIES = {
     e.id: e
     for e in [
-        # Ready-made, not trained by us. Own id, so CSV rows never mix with our own model.
+        # Ready-made, not trained by us. Own ids, so CSV rows never mix with our own models.
         Entry(
             "qwen3tts",
             "Qwen3-TTS",
@@ -39,7 +45,10 @@ ENTRIES = {
             "Qwen3-TTS-12Hz-0.6B-Base (ready-made)",
             is_default=True,
         ),
-        Entry("ours-final", "Our model", _ours, "final.pt"),
+        Entry("knnvc", "kNN-VC", _knnvc, "kNN-VC, WavLM-Large (ready-made)"),
+        # Trained by us.
+        Entry("echo1", "echo 1 (ours)", lambda: _echo("echo1"), "echo1/final.pt"),
+        Entry("echo2", "echo 2 (ours)", lambda: _echo("echo2"), "echo2/final.pt"),
     ]
 }
 

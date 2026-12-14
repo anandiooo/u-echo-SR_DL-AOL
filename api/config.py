@@ -13,6 +13,13 @@ DATA_DIR = ROOT / "data"
 if not os.path.exists(os.environ.get("SSL_CERT_FILE", "")):
     os.environ.pop("SSL_CERT_FILE", None)
 
+# Written by prepare_offline.py once every model has run without internet. From then on, use the
+# downloaded files without asking Hugging Face for updates. Set HF_HUB_OFFLINE=0 to undo this.
+# This must happen before anything imports huggingface_hub, which reads the setting only once.
+OFFLINE_READY = ROOT.parent / "models" / "pretrained" / "offline-ready"
+if OFFLINE_READY.exists():
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024

@@ -2,7 +2,7 @@
 
 Record your voice once, type a sentence, and hear it back in your own voice.
 
-echo is a zero-shot AI voice cloner: it needs 30 seconds to 1 minute of someone's speech and no training on that person.
+echo is a zero-shot AI voice cloner: it needs 20 to 30 seconds of someone's speech and no training on that person.
 It is the final project for BINUS **Deep Learning** (COMP6826001) and **Speech Recognition** (COMP6822001).
 
 **Why:** manual voice-over eats up lecturers' time: every new or changed topic means recording, redoing mistakes, editing and uploading. With echo, they just type the narration and hear it in their own voice. See the [product brief](docs/PRODUCT.md).
@@ -12,9 +12,9 @@ It is the final project for BINUS **Deep Learning** (COMP6826001) and **Speech R
 ## Features
 
 - **Follows your reading:** while you record, live speech recognition on your own computer lights up the words you have read, and asks you if it was another text
-- Record in the browser, or upload a WAV, MP3 or M4A file (up to 10 MB)
+- Record in the browser, or upload a WAV, MP3 or M4A file (20 to 90 seconds, up to 20 MB)
 - Checks the recording's length and background noise before using it
-- Choose between six models: Qwen3-TTS and kNN-VC (ready-made), and our own echo-v0, echo-v1, echo-v2 and echo-v3
+- Choose between seven models: Qwen3-TTS (0.6B and 1.7B) and kNN-VC (ready-made), and our own echo-v0, echo-v1, echo-v2 and echo-v3
 - Shows real progress for each stage, with a cancel button
 - Play, download and rate the result (as WAV or MP3; the file says which model made it), compare models, or add noise to test robustness
 - Logs each run's metrics and rating to a CSV file for analysis
@@ -39,7 +39,7 @@ npm install
 cd ..
 ```
 
-The first recording downloads Whisper small.en (about 1 GB). The first generation downloads the ready-made models (about 3 GB), so it needs internet and takes longer. The default model needs an NVIDIA GPU. A "SoX could not be found" message in the API terminal is harmless.
+The first recording downloads Whisper small.en (about 1 GB). The first generation downloads the ready-made models (about 3 GB, and 4.5 GB more for Qwen3-TTS 1.7B), so it needs internet and takes longer. The default model needs an NVIDIA GPU. A "SoX could not be found" message in the API terminal is harmless.
 
 Already installed echo before? Run `pip install -r api\requirements.txt` again in `echo-env`, because the default model needs new packages. To try our own models too, ask the team for the weights and put them in `models/echo-v0/` to `models/echo-v3/`: one `final.pt` in each, plus `speaker_encoder.pt` for v0 and v1. They are not in git.
 

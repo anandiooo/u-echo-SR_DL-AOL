@@ -2,12 +2,11 @@ import type { ReactNode } from 'react';
 import checkIcon from '../assets/icon-check-success.svg';
 import mic from '../assets/icon-mic.svg';
 import { formatTime } from '../lib/audio';
+import { MAX_SECONDS, MIN_SECONDS } from '../lib/sample';
 import { Chip } from './Chip';
 import { PlayButton } from './PlayButton';
 import { TextLink } from './TextLink';
 import { Waveform } from './Waveform';
-
-export const MAX_SECONDS = 60;
 
 interface RecordButtonProps {
   state: 'idle' | 'recording' | 'checking' | 'done';
@@ -106,10 +105,12 @@ export function RecordButton({
         }
         hint={
           recording
-            ? 'Read the passage above out loud'
+            ? seconds < MIN_SECONDS
+              ? `Read the passage out loud, for at least ${formatTime(MIN_SECONDS)}`
+              : 'Long enough. Stop when you are ready'
             : checking
               ? 'This only takes a moment'
-              : '30 s – 1 min · or drop an audio file'
+              : `${MIN_SECONDS} to ${MAX_SECONDS} seconds · or drop an audio file`
         }
       />
       {recording && (

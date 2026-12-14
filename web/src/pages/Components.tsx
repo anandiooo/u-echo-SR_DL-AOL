@@ -29,10 +29,10 @@ const errors: [code: string, message: string, action: string][] = [
   ],
   [
     'too_short',
-    'We need at least 30 seconds of you talking. Yours was 12 seconds.',
+    'We need at least 20 seconds of you talking. Yours was 12 seconds.',
     'Record again',
   ],
-  ['bad_file', 'Please upload a WAV, MP3, or M4A file under 10 MB.', 'Choose another file'],
+  ['bad_file', 'Please upload a WAV, MP3, or M4A file under 20 MB.', 'Choose another file'],
   ['empty_text', 'Type a sentence in English for your voice to read.', 'Focus text box'],
   [
     'text_too_long',

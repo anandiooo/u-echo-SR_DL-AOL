@@ -5,16 +5,17 @@ import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { ErrorCard } from '../components/ErrorCard';
 import { Morph } from '../components/Morph';
-import { MAX_SECONDS, RecordButton } from '../components/RecordButton';
+import { RecordButton } from '../components/RecordButton';
 import { api } from '../lib/api';
 import { readPeaks } from '../lib/audio';
 import { AppError, toAppError } from '../lib/errors';
-import { compare, PASSAGE, WORD_COUNT } from '../lib/reading';
+import { compare, PASSAGE } from '../lib/reading';
+import { MAX_SECONDS, MIN_SECONDS } from '../lib/sample';
 import { useSession } from '../lib/session';
 import { useReading } from '../lib/useReading';
 import { useRecorder } from '../lib/useRecorder';
 
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 20 * 1024 * 1024;
 const LAST_WORDS = 8; // how much of the transcript fits on one line
 const nobody = new Set<number>();
 
@@ -51,15 +52,15 @@ export function VoiceStep() {
   const { voice, setVoice, setRun, setStep, models, loadModels } = useSession();
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
-  // Uses a recording of something else than the passage after all.
-  const [useAnyway, setUseAnyway] = useState<(() => void) | null>(null);
+  // Uses a recording we asked about after all.
+  const [wayOut, setWayOut] = useState<{ label: string; onClick: () => void } | null>(null);
   const [dragging, setDragging] = useState(false);
   const recordRow = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const reading = useReading();
   const { final, stable, tentative, latency } = reading.heard;
-  const { read } = useMemo(
+  const { read, total } = useMemo(
     () => compare(`${final} ${stable} ${tentative}`),
     [final, stable, tentative],
   );
@@ -67,13 +68,13 @@ export function VoiceStep() {
   /** `heard`: what speech recognition heard, for recordings. Files may hold any text. */
   const submit = async (audio: Blob, filename: string, heard?: Promise<string | null>) => {
     setError(null);
-    setUseAnyway(null);
+    setWayOut(null);
     setChecking(true);
     try {
       if (audio.size > MAX_BYTES) {
         throw new AppError(
           'bad_file',
-          'Please upload a WAV, MP3, or M4A file under 10 MB.',
+          'Please upload a WAV, MP3, or M4A file under 20 MB.',
           'Choose another file',
         );
       }
@@ -96,10 +97,10 @@ export function VoiceStep() {
       // Only say so when we could listen. The voice can still be used: it does not need this text.
       const check = text == null ? null : compare(text);
       if (!check || check.isReading) return accept();
-      setUseAnyway(() => accept);
+      setWayOut({ label: 'Use it anyway', onClick: accept });
       throw new AppError(
         'not_reading',
-        `We heard ${check.read.size} of the ${WORD_COUNT} words. Read the passage out loud, or use this recording if it is clearly your voice.`,
+        `We heard ${check.read.size} of the ${check.total} words. Read the passage out loud, or use this recording if it is clearly your voice.`,
         'Record again',
       );
     } catch (e) {
@@ -142,16 +143,16 @@ export function VoiceStep() {
       onDrop={drop}
     >
       <p className="text-secondary">
-        Read the passage below out loud. 30 seconds to 1 minute of clear speech helps <Brand /> copy
-        your voice more accurately.
+        Read the passage below out loud. <Brand /> copies your voice from {MIN_SECONDS} to 30
+        seconds of clear speech.
       </p>
       <div className="flex flex-col gap-16 rounded-md border bg-surface p-16 tablet:p-24">
         <div className="flex flex-wrap items-center justify-between gap-8">
           <p className="type-overline text-accent">READ THIS OUT LOUD</p>
           <Chip variant="accent">
             {recorder.recording && reading.state === 'listening'
-              ? `${read.size} of ${WORD_COUNT} words`
-              : 'About 40 seconds'}
+              ? `${read.size} of ${total} words`
+              : 'About 30 seconds'}
           </Chip>
         </div>
         <Passage read={reading.state === 'off' ? nobody : read} />
@@ -165,7 +166,7 @@ export function VoiceStep() {
             <ErrorCard
               inset
               error={error}
-              other={useAnyway ? { label: 'Use it anyway', onClick: useAnyway } : undefined}
+              other={wayOut ?? undefined}
               onAction={() => {
                 if (['bad_file', 'mic_blocked'].includes(error.code)) chooseFile();
                 else {

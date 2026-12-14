@@ -1,4 +1,4 @@
-"""Default: Qwen3-TTS 0.6B Base, a ready-made voice cloner. Not trained by the team.
+"""Qwen3-TTS Base, a ready-made voice cloner, in two sizes. Not trained by the team.
 
 recording -> voice embedding + a short clip of it, with its words written down by Whisper
 text + both -> Qwen3-TTS -> audio. It reads the text itself, so Kokoro is not needed.
@@ -15,8 +15,11 @@ from huggingface_hub import snapshot_download
 
 from models import common
 
-REPO = "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
-REVISION = "5d83992436eae1d760afd27aff78a71d676296fc"
+# size: (Hugging Face repository, pinned version)
+SIZES = {
+    "0.6B": ("Qwen/Qwen3-TTS-12Hz-0.6B-Base", "5d83992436eae1d760afd27aff78a71d676296fc"),
+    "1.7B": ("Qwen/Qwen3-TTS-12Hz-1.7B-Base", "fd4b254389122332181a7c3db7f27e918eec64e3"),
+}
 
 CLIP_S = 15  # longest clip the model continues from
 PAUSE_S = 0.5  # silence after the clip, so its last sound does not leak into the result
@@ -27,8 +30,9 @@ class Qwen3TtsModel:
     sample_rate = 24000
     is_stub = False
 
-    def __init__(self) -> None:
-        self.tts = FasterQwen3TTS.from_pretrained(snapshot_download(REPO, revision=REVISION))
+    def __init__(self, size: str) -> None:
+        repo, revision = SIZES[size]
+        self.tts = FasterQwen3TTS.from_pretrained(snapshot_download(repo, revision=revision))
         self.tts.warmup()  # otherwise the first job pays for it
         common.load_checks()
 
@@ -45,7 +49,11 @@ class Qwen3TtsModel:
         )[0]
         # The clip is short, so take the voice itself from the whole recording.
         model = self.tts.model.model
-        prompt.ref_spk_embedding = model.extract_speaker_embedding(wav, self.sample_rate)
+        parts = [
+            model.extract_speaker_embedding(p, self.sample_rate)
+            for p in common.pieces(wav, self.sample_rate)
+        ]
+        prompt.ref_spk_embedding = torch.stack(parts).mean(0)
         return prompt
 
     def _clip(self, wav: np.ndarray) -> np.ndarray:

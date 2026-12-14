@@ -187,8 +187,11 @@ class EchoModel:
 
     @torch.inference_mode()
     def embed(self, wav: np.ndarray) -> np.ndarray:
-        audio = AF.resample(torch.tensor(_trim(wav), device=DEVICE), RATE, SPEECH_RATE)
-        return F.normalize(self.encoder.encode_batch(audio[None]).flatten(), dim=0).cpu().numpy()
+        parts = []
+        for piece in common.pieces(_trim(wav), RATE):
+            audio = AF.resample(torch.tensor(piece, device=DEVICE), RATE, SPEECH_RATE)
+            parts.append(F.normalize(self.encoder.encode_batch(audio[None]).flatten(), dim=0))
+        return F.normalize(torch.stack(parts).mean(0), dim=0).cpu().numpy()
 
     def voiceprint(self, wav: np.ndarray) -> np.ndarray:
         return common.voiceprint(wav, RATE)
@@ -252,4 +255,7 @@ class EarlyEchoModel(EchoModel):
             y=_trim(wav), sr=RATE, n_fft=N_FFT, hop_length=HOP, n_mels=MELS, fmax=8000, power=1.0
         )
         mel = torch.tensor(np.log(np.clip(mel, 1e-5, None)), dtype=torch.float32, device=DEVICE)
-        return self.encoder(((mel - self.mean) / self.std)[None])[0].cpu().numpy()
+        mel = (mel - self.mean) / self.std
+        count = len(common.pieces(wav, RATE))
+        parts = [self.encoder(part[None])[0] for part in mel.tensor_split(count, dim=1)]
+        return F.normalize(torch.stack(parts).mean(0), dim=0).cpu().numpy()

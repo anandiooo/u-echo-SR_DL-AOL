@@ -28,7 +28,12 @@ class KnnVcModel:
 
     def embed(self, wav: np.ndarray) -> np.ndarray:
         """Not one embedding but a feature per 20 ms of speech: the pool to pick from."""
-        return self.knnvc.get_features(torch.tensor(wav)).cpu().numpy()
+        # In pieces, because WavLM's memory grows with the square of the length.
+        parts = [
+            self.knnvc.get_features(torch.tensor(p)).cpu().numpy()
+            for p in common.pieces(wav, self.sample_rate)
+        ]
+        return np.concatenate(parts)
 
     def generate_mel(self, text: str, embedding: np.ndarray, progress) -> torch.Tensor:
         """Returns the converted waveform: kNN-VC matches and vocodes in one step."""

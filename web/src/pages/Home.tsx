@@ -7,13 +7,13 @@ import { Chip } from '../components/Chip';
 import { TextLink } from '../components/TextLink';
 import { StudioCard } from '../studio/StudioCard';
 
-const facts = ['30 s – 1 min sample', 'English only', 'Sample deleted after use'];
+const facts = ['20–30 s sample', 'English only', 'Sample deleted after use'];
 
 const goodToKnow = [
   {
     icon: clock,
-    title: 'Why 30 seconds?',
-    body: 'More speech gives the model more of your voice to learn from, so the result sounds more like you.',
+    title: 'Why 20 to 30 seconds?',
+    body: 'That is enough for the model to hear how you sound. In our tests, more than 30 seconds made little or no difference.',
   },
   {
     icon: shield,
@@ -41,8 +41,8 @@ export default function Home() {
             say <em className="text-accent">anything</em>.
           </h1>
           <p className="animate-rise-2 type-body-lg max-w-intro text-secondary">
-            <Brand /> is an AI voice cloner. Record 30 seconds to 1 minute of your voice, then hear
-            it read any English text — in your own voice.{' '}
+            <Brand /> is an AI voice cloner. Record 20 to 30 seconds of your voice, then hear it
+            read any English text — in your own voice.{' '}
             <TextLink to="/about" inline>
               Learn more
             </TextLink>

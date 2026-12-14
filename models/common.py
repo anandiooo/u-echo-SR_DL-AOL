@@ -1,5 +1,6 @@
 """Ready-made parts shared by the models: text-to-speech, speech-to-text, similarity check."""
 
+import math
 from functools import cache
 from pathlib import Path
 
@@ -16,6 +17,7 @@ TTS_VOICE = "af_heart"
 JUDGE_RATE = 16000
 WHISPER = "openai/whisper-base.en"
 WHISPER_RATE = 16000
+PIECE_S = 60  # longest audio given to a model at once, so long samples need less memory
 
 
 def speechbrain_options(name: str) -> dict:
@@ -95,9 +97,18 @@ def quietest(wav: np.ndarray, start: int, end: int, rate: int) -> int:
     return start + int(np.argmin((frames**2).mean(1))) * size + size // 2
 
 
+def pieces(wav: np.ndarray, rate: int) -> list[np.ndarray]:
+    """A long recording in equal parts of at most PIECE_S. A short one stays whole."""
+    return np.array_split(wav, math.ceil(wav.size / (PIECE_S * rate)))
+
+
 @torch.inference_mode()
 def voiceprint(wav: np.ndarray, rate: int) -> np.ndarray:
     """SpeechBrain ResNet embedding. Not ECAPA: our model was trained with that, so it would
     score our model too high."""
-    audio = AF.resample(torch.tensor(wav), rate, JUDGE_RATE)
-    return _judge().encode_batch(audio[None].to(DEVICE)).flatten().cpu().numpy()
+    audio = AF.resample(torch.tensor(wav), rate, JUDGE_RATE).numpy()
+    parts = [
+        _judge().encode_batch(torch.tensor(p, device=DEVICE)[None]).flatten()
+        for p in pieces(audio, JUDGE_RATE)
+    ]
+    return torch.stack(parts).mean(0).cpu().numpy()

@@ -17,9 +17,9 @@ Browser (React)  ──HTTP/JSON──▶  FastAPI  ──queue──▶  GPU wo
 ## Key decisions
 - **Async jobs:** `POST /generate` returns `job_id` immediately; frontend polls `GET /jobs/:id` (~1 s). The response includes the active stage and per-stage timings — this drives the generating state in step ③.
 - **Single GPU worker:** in-process `asyncio.Queue` + one background task. Queue limit → `503 busy` → "Our model is busy" UI.
-- **Model registry:** Qwen3-TTS (ready-made, default for now), kNN-VC (ready-made), and our echo-v0, echo-v1, echo-v2 and echo-v3. Only models that work are listed. They load on first use, one in memory at a time; call `torch.cuda.empty_cache()` when switching.
+- **Model registry:** Qwen3-TTS 0.6B (ready-made, default for now) and 1.7B (ready-made), kNN-VC (ready-made), and our echo-v0, echo-v1, echo-v2 and echo-v3. Only models that work are listed. They load on first use, one in memory at a time; call `torch.cuda.empty_cache()` when switching.
 - **Audio conversion:** browser sends WebM/Opus; backend converts to mono WAV at the model sample rate (PyAV, which bundles FFmpeg).
-- **Sample length:** 30 seconds to 1 minute. Shorter → `too_short`: "We need at least 30 seconds of you talking. Yours was 12 seconds." (with the real length). Longer → `too_long`.
+- **Sample length:** 20 to 90 seconds, up to 20 MB. The passage takes about 30 seconds to read. Models read samples over 60 s in parts and average the voiceprints (`pieces` in `models/common.py`), which needs less GPU memory. Shorter → `too_short`: "We need at least 20 seconds of you talking. Yours was 12 seconds." (with the real length). Longer → `too_long`.
 - **Privacy:** sample stored in `tmp/` until its job ends (or 30 min if never used), then deleted. The voice embedding (for Qwen3-TTS, also up to 15 s of the recording as sound codes and its words) stays in memory and the generated audio in `tmp/` for 30 min. Persist only metrics and ratings. The browser keeps its own copy of the recording for the open tab and re-enrolls if the server needs it again (for example to compare models).
 - **CORS** enabled for the Vite dev server. WebSockets ignore CORS, so `api/live.py` checks the origin itself.
 - **Works without internet:** the models run on this computer and the fonts are part of the web app. `api/prepare_offline.py` downloads the rest, proves that every model runs with the internet cut off, and writes `models/pretrained/offline-ready`. If that file exists, `api/config.py` turns on Hugging Face's offline mode, so loading a model no longer waits for a server it cannot reach.
@@ -135,7 +135,7 @@ models/              voice models: code and weights (weights are not in git)
   base.py            what every model must provide
   asr.py             live speech recognition: Silero VAD and Whisper
   common.py          ready-made TTS, Whisper and similarity check, shared by the models
-  qwen3tts/          default for now (ready-made Qwen3-TTS 0.6B Base)
+  qwen3tts/          default for now (ready-made Qwen3-TTS 0.6B Base), and 1.7B
   knnvc/             ready-made kNN-VC
   echo/              code for all our models (must match the training code)
   echo-v0/ … echo-v3/  weights of our models: final.pt, and speaker_encoder.pt for v0 and v1

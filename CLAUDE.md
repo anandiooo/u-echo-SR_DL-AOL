@@ -1,6 +1,6 @@
 # echo — project guide for Claude Code
 
-echo is a zero-shot AI voice cloner. The user records 30 s – 1 min of their voice, types English text, and hears it back in their own voice.
+echo is a zero-shot AI voice cloner. The user records 20–30 s of their voice, types English text, and hears it back in their own voice.
 Final project for BINUS **Deep Learning (COMP6826001)** and **Speech Recognition (COMP6822001)**. Deadline: ~24 Dec 2026. Team of 5.
 
 Read these before writing code:

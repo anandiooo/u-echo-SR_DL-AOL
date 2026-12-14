@@ -1,7 +1,8 @@
 /** Checks whether someone is reading the passage, from what speech recognition heard. */
 
+/** About 30 seconds. Also fast readers need about MIN_SECONDS for it. */
 export const PASSAGE =
-  'Good morning, everyone. Today I want to tell you a short story about a quiet village by the river. Every summer, children gather near the old bridge to watch the boats drift past. Some of them laugh, some of them sing, and a few just sit and think. Have you ever noticed how the water sounds different at night? It hums softly, almost like a song. My favorite number is seven, and my favorite color is deep green. Thank you for listening — now let’s begin.';
+  'Good morning, everyone. Today I want to tell you a short story about a quiet village by the river. Every summer, children gather near the old bridge to watch the boats drift past. Have you ever noticed how the water sounds different at night? It hums softly, almost like a song. My favorite number is seven, and my favorite color is deep green. Thank you for listening — now let’s begin.';
 
 /** At least this much has to match. docs/ARCHITECTURE.md says how it was chosen. */
 const ENOUGH = 0.6;
@@ -17,12 +18,13 @@ const words = (text: string) =>
     .map((word) => same[word] ?? word);
 
 const expected = words(PASSAGE);
-
-export const WORD_COUNT = expected.length;
+const total = expected.length;
 
 export interface Reading {
   /** Positions of the words in the passage that were read. */
   read: Set<number>;
+  /** How many words the passage has. */
+  total: number;
   isReading: boolean;
 }
 
@@ -33,10 +35,8 @@ export interface Reading {
 export function compare(text: string): Reading {
   const heard = words(text);
   // best[i][j]: most words in common from passage word i and heard word j onwards.
-  const best = Array.from({ length: WORD_COUNT + 1 }, () =>
-    new Array<number>(heard.length + 1).fill(0),
-  );
-  for (let i = WORD_COUNT - 1; i >= 0; i--) {
+  const best = Array.from({ length: total + 1 }, () => new Array<number>(heard.length + 1).fill(0));
+  for (let i = total - 1; i >= 0; i--) {
     for (let j = heard.length - 1; j >= 0; j--) {
       best[i][j] =
         expected[i] === heard[j]
@@ -45,7 +45,7 @@ export function compare(text: string): Reading {
     }
   }
   const pairs: [number, number][] = [];
-  for (let i = 0, j = 0; i < WORD_COUNT && j < heard.length;) {
+  for (let i = 0, j = 0; i < total && j < heard.length;) {
     if (expected[i] === heard[j]) pairs.push([i++, j++]);
     else if (best[i + 1][j] >= best[i][j + 1]) i++;
     else j++;
@@ -58,6 +58,6 @@ export function compare(text: string): Reading {
       .map(([i]) => i),
   );
   // Most of the passage was read, or most of what was said is in it (stopped early).
-  const share = heard.length ? read.size / Math.min(WORD_COUNT, heard.length) : 0;
-  return { read, isReading: share >= ENOUGH };
+  const share = heard.length ? read.size / Math.min(total, heard.length) : 0;
+  return { read, total, isReading: share >= ENOUGH };
 }

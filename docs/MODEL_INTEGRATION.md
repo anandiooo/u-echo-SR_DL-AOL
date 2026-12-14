@@ -4,7 +4,8 @@
 
 | In the app | Id in `jobs.csv` | Code | What it is |
 |---|---|---|---|
-| Qwen3-TTS, default | `qwen3tts` | `models/qwen3tts/` | Ready-made voice cloner (0.6B Base), **not trained by us** |
+| Qwen3-TTS 0.6B, default | `qwen3tts` | `models/qwen3tts/` | Ready-made voice cloner (0.6B Base), **not trained by us** |
+| Qwen3-TTS 1.7B | `qwen3tts-1.7b` | `models/qwen3tts/` | The same, larger (1.7B Base), **not trained by us** |
 | kNN-VC | `knnvc` | `models/knnvc/` | Ready-made voice converter, **not trained by us** |
 | echo-v0 (ours) | `echo-v0` | `models/echo/` | HuBERT and our own voice encoder. Stage 1 (40 epochs), then stage 2 (20 epochs), up to 500 steps each |
 | echo-v1 (ours) | `echo-v1` | `models/echo/` | Same design as echo-v0, trained for only 3,200 steps on a CPU |
@@ -20,7 +21,7 @@ Qwen3-TTS reads the text itself. Our models and kNN-VC convert one voice into an
 - **Do not report Qwen3-TTS or kNN-VC scores as results of our model.**
 - The weights are not in git. Put `final.pt` in `models/echo-v0/` to `models/echo-v3/`. echo-v0 and echo-v1 also need `speaker_encoder.pt` (the same file for both).
 - `models/archive/` (not in git) holds everything the app does not use: the original training output of echo-v0 and echo-v1, the training code of echo-v2 and echo-v3, and the zips. The zip names are one off: `echo-v1.zip` is echo-v0, `echo-v2.zip` is echo-v1, and `echo-v3.zip` is the training code.
-- The first run downloads the ready-made models (about 3 GB for Qwen3-TTS, 2 GB for our model), so it needs internet and takes a while. To get everything at once and work offline after that, run `python api/prepare_offline.py`, also after adding a model.
+- The first run downloads the ready-made models (about 3 GB for Qwen3-TTS 0.6B, 4.5 GB for 1.7B, 2 GB for our model), so it needs internet and takes a while. To get everything at once and work offline after that, run `python api/prepare_offline.py`, also after adding a model.
 
 ## Scores
 
@@ -32,7 +33,7 @@ Measured on 2026-12-12 on an RTX 4060 Laptop. Similarity is scored by two speake
 |---|---|---|---|---|
 | echo-v2, before the fix of 2026-12-13 | 0.31 | 0.30 | 6% | 0.2 |
 | echo-v0, with guessed code | 0.31 | 0.28 | 4% | 0.1 |
-| Qwen3-TTS | 0.55 | 0.56 | 6% | 0.7 |
+| Qwen3-TTS 0.6B | 0.55 | 0.56 | 6% | 0.7 |
 | kNN-VC | 0.56 | 0.50 | 11% | 0.1 |
 | Kokoro alone, no cloning | 0.15 | 0.14 | 4% | — |
 
@@ -59,6 +60,19 @@ These are not the 14 sentences of the table above, so do not mix the two. The 14
 Two clips of the same person score 0.64 on average, and clips of different people 0.13. These are small tests. All speakers in the 15 pairs are in the test split of the training code, so our models never heard them in training.
 
 Echo-v2 and echo-v3 were measured again after the fix (before: 7 and 6 of 15). From real speech they now keep more of the original voice. The app always starts from Kokoro, so the 25 results above say more about the app.
+
+**Sample length.** The app takes 20 to 90 s, with a passage of about 30 s. **20 s is a design choice, not a measured optimum:** nothing under 30 s has been scored. Reasons: Qwen3-TTS copies details from at most the first 15 s, and MCD keeps back the last 7–10 s. More than 30 s gives little or nothing. Measured on 2026-12-14: 8 LibriSpeech speakers, 3 sentences each, one run, scored by ResNet against another clip of that speaker. In brackets: how many of the 8 speakers scored higher than with 30 s.
+
+| Model | 30 s | 90 s | 120 s | 300 s |
+|---|---|---|---|---|
+| Qwen3-TTS 0.6B | 0.662 | 0.656 (5) | 0.666 (4) | 0.657 (4) |
+| Qwen3-TTS 1.7B | 0.659 | 0.671 (6) | 0.669 (6) | 0.676 (7) |
+| kNN-VC | 0.612 | 0.625 (5) | 0.637 (6) | 0.640 (7) |
+| echo-v0 | 0.209 | 0.218 (7) | 0.225 (7) | 0.228 (8) |
+| echo-v2 | 0.210 | 0.209 (3) | 0.210 (3) | 0.225 (5) |
+| echo-v3 | 0.263 | 0.262 (4) | 0.270 (7) | 0.271 (4) |
+
+The gains are small (0.03 at most), and the default model has none. echo-v1 was not measured. Highest GPU memory in this test: 6.9 GB, for Qwen3-TTS 1.7B.
 
 ## How our models are connected
 
@@ -112,6 +126,14 @@ Cancelled in the notebook: training without the GAN (`step4`) and with HuBERT in
 It is the default because it copies voices far better than our model, and gets fewer words wrong than kNN-VC. In `models/qwen3tts/model.py`:
 
 - The voice embedding comes from the whole recording. The model also continues from the first 15 s at most, which needs the words said there, so Whisper writes them down. Using only the embedding scored about the same, but its pitch was further from the real voice (1.7 against 1.2 semitones).
+- There are two sizes. Measured on 2026-12-14 on the RTX 4060 Laptop: 10 LibriSpeech speakers, 3 sentences each, one run, compared by ResNet with a real clip the model was not given. Wrong words are counted by Whisper small.en. Do not mix these with the tables above: other speakers and sentences.
+
+  | Size | Similarity ↑ | Wrong words ↓ | Seconds per second of audio, median ↓ | GPU memory reserved, peak |
+  |---|---|---|---|---|
+  | 0.6B | 0.657 | 0.2% | 0.46 | 4.2 GB |
+  | 1.7B | 0.659 | 0.0% | 0.56 | 5.9 GB |
+
+  No real difference in quality in this small test, so 0.6B stays the default: it is faster and leaves more room on an 8 GB card. The memory does not include Whisper small.en, which follows the reading.
 - It runs through `faster-qwen3-tts`: same weights, about 10 times faster here than the official `qwen-tts` package (2 s against 20 s for a 4 s sentence). It only works on an NVIDIA GPU. Do not install `qwen-tts` next to it.
 - `transformers` is pinned to 5.15.1, because 5.24 breaks the package above.
 - Every run sounds slightly different, because the model samples at random.

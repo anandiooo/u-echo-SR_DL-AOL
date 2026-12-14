@@ -16,12 +16,12 @@ Record your voice once; after that, type the narration and hear it in your own v
 ## User flow (web)
 Home is one page. Its "studio card" holds a vertical 3-step stepper: ① Your voice → ② Your words → ③ Listen. One step is open at a time, and finished steps collapse to a one-line summary. There are no separate Loading or Result pages.
 
-1. **Hero:** explains echo, with three facts: 30 s – 1 min sample, English only, sample deleted after use.
-2. **① Your voice:** read the passage out loud and record it, or upload a file (30 seconds to 1 minute). The backend checks duration and noise → "Sounds clear" or an error. Afterwards: play it back or "Re-record".
+1. **Hero:** explains echo, with three facts: 20–30 s sample, English only, sample deleted after use.
+2. **① Your voice:** read the passage out loud and record it, or upload a file. 20 to 90 seconds; reading the passage takes about 30. The backend checks duration and noise → "Sounds clear" or an error. Afterwards: play it back or "Re-record".
 3. **② Your words:** type English text (max 500 characters) or start from a sample sentence, choose a model, "Make it speak". Opens when ① is done.
 4. **③ Listen, generating:** the waveform grows as audio is generated, with the four real pipeline stages and their timings. Cancel.
 5. **③ Listen, result:** switch between Original and AI voice, play, "NN% sounds like you" (real SECS), Download WAV or MP3, Try another sentence, "For the nerds" (SECS, MCD, RTF, checkpoint, Add noise, Compare models), rating (Not really / Kinda / Spot on). "Edit" reopens ②.
-6. **Good to know:** why 30 seconds, voice safety, how it works.
+6. **Good to know:** why 20 to 30 seconds, voice safety, how it works.
 7. **What is echo?** (separate page): a short explanation for anyone: the case study (Bu Rina), how it makes your voice, our four models, how well they work, diagrams and details to open, and privacy. It does not follow the course brief; the report does. Values come from `web/src/data/models.ts`.
 
 ## Reading along (Speech Recognition)
@@ -33,7 +33,7 @@ Part of ① Your voice, only for recordings. **Why:** people stop early, skip li
 Everything runs on our own computer, with no outside speech recognition service. English only.
 
 ## Error states (must exist)
-Too much background noise · Sample too short (<30 s) · Unsupported file (WAV/MP3/M4A, ≤10 MB) · Empty text · Text too long (>500 chars) · Model busy (queue full).
+Too much background noise · Sample too short (<20 s) · Unsupported file (WAV/MP3/M4A, ≤20 MB) · Empty text · Text too long (>500 chars) · Model busy (queue full).
 Limits above are proposals — confirm with the team.
 
 ## Scope (MVP for deadline)

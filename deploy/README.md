@@ -98,7 +98,7 @@ guarding. No extra package or service is needed.
 | API (polling, audio, ratings) | 5 r/s, burst 10, per client IP | `zone=api` |
 | Enroll and generate | 20 per minute, burst 3, per client IP | `zone=heavy` |
 | Open connections | 20 per client IP | `limit_conn` |
-| Upload size | 12 MB per request | `client_max_body_size` |
+| Upload size | 22 MB per request | `client_max_body_size` |
 | Slow clients | 15 s for headers and body, 30 s to send | `*_timeout` |
 | Verbs | GET, HEAD, POST, DELETE, OPTIONS only, others get 405 | server-level `if` |
 | Cross-site POSTs | 403; browsers label them, page scripts cannot | `api-proxy.conf` |
@@ -184,7 +184,7 @@ changes the tunnel name (default `echo`), `-Port` the local target (default 8080
 |---|---|---|
 | `502` + the "Can't reach echo" state | FastAPI is not running or crashed | Start uvicorn on `127.0.0.1:8000` |
 | Browser shows nginx's own 502 page | Proxy target refused; `proxy_intercept_errors` only covers the API location | Check the API terminal |
-| `413 Request Entity Too Large` | Recording over 12 MB | Raise `client_max_body_size`; the API caps at 10 MB anyway |
+| `413 Request Entity Too Large` | Recording over 22 MB | Raise `client_max_body_size`; the API caps at 20 MB anyway |
 | Blank page, stale UI | `web/dist` is old | `cd web; npm run build` |
 | `nginx: [emerg] bind() ... 8080` | Something else owns the port | `.\deploy\start-nginx.ps1 status`, then stop the other process or change `listen` |
 | `nginx: [error] ... logs/echo.error.log` | Config or permission problem | Read the log; run `test` first |

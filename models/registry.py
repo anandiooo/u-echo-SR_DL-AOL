@@ -15,10 +15,10 @@ class Entry:
     is_default: bool = False
 
 
-def _qwen3tts() -> VoiceModel:
+def _qwen3tts(size: str) -> VoiceModel:
     from models.qwen3tts.model import Qwen3TtsModel  # slow import, so only when it is used
 
-    return Qwen3TtsModel()
+    return Qwen3TtsModel(size)
 
 
 def _knnvc() -> VoiceModel:
@@ -46,10 +46,16 @@ ENTRIES = {
         # Ready-made, not trained by us. Own ids, so CSV rows never mix with our own models.
         Entry(
             "qwen3tts",
-            "Qwen3-TTS",
-            _qwen3tts,
+            "Qwen3-TTS 0.6B",
+            lambda: _qwen3tts("0.6B"),
             "Qwen3-TTS-12Hz-0.6B-Base (ready-made)",
             is_default=True,
+        ),
+        Entry(
+            "qwen3tts-1.7b",
+            "Qwen3-TTS 1.7B",
+            lambda: _qwen3tts("1.7B"),
+            "Qwen3-TTS-12Hz-1.7B-Base (ready-made)",
         ),
         Entry("knnvc", "kNN-VC", _knnvc, "kNN-VC, WavLM-Large (ready-made)"),
         # Trained by us.

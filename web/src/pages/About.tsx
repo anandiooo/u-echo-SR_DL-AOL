@@ -66,8 +66,8 @@ export default function About() {
           What is <Brand />?
         </h1>
         <p className="type-body-lg max-w-intro text-secondary">
-          <Brand /> copies your voice. Record up to a minute, type a sentence, and hear it back in
-          your own voice.
+          <Brand /> copies your voice. Record yourself for 20 to 30 seconds, type a sentence, and
+          hear it back in your own voice.
         </p>
         <TextLink to="/#try">Try it →</TextLink>
       </header>

@@ -41,7 +41,7 @@ def bad_file() -> ApiError:
     return ApiError(
         415,
         "bad_file",
-        "Please upload a WAV, MP3, or M4A file under 10 MB.",
+        "Please upload a WAV, MP3, or M4A file under 20 MB.",
         "Choose another file",
     )
 

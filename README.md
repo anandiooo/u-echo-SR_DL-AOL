@@ -12,7 +12,7 @@ It is the final project for BINUS **Deep Learning** (COMP6826001) and **Speech R
 ## Features
 
 - **Follows your reading:** while you record, live speech recognition on your own computer lights up the words you have read, and asks you if it was another text
-- Record in the browser, or upload a WAV, MP3 or M4A file (20 to 90 seconds, up to 20 MB)
+- Record in the browser, or upload a WAV, MP3 or M4A file (20 to 30 seconds, up to 20 MB)
 - Checks the recording's length and background noise before using it
 - Choose between seven models: Qwen3-TTS (0.6B and 1.7B) and kNN-VC (ready-made), and our own echo-v0, echo-v1, echo-v2 and echo-v3
 - Shows real progress for each stage, with a cancel button

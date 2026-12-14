@@ -61,7 +61,7 @@ Two clips of the same person score 0.64 on average, and clips of different peopl
 
 Echo-v2 and echo-v3 were measured again after the fix (before: 7 and 6 of 15). From real speech they now keep more of the original voice. The app always starts from Kokoro, so the 25 results above say more about the app.
 
-**Sample length.** The app takes 20 to 90 s, with a passage of about 30 s. **20 s is a design choice, not a measured optimum:** nothing under 30 s has been scored. Reasons: Qwen3-TTS copies details from at most the first 15 s, and MCD keeps back the last 7–10 s. More than 30 s gives little or nothing. Measured on 2026-12-14: 8 LibriSpeech speakers, 3 sentences each, one run, scored by ResNet against another clip of that speaker. In brackets: how many of the 8 speakers scored higher than with 30 s.
+**Sample length.** The app takes 20 to 30 s. **20 s is a design choice, not a measured optimum:** nothing under 30 s has been scored. Reasons: Qwen3-TTS copies details from at most the first 15 s, and MCD keeps back the last 7–10 s. More than 30 s gives little or nothing. Measured on 2026-12-14: 8 LibriSpeech speakers, 3 sentences each, one run, scored by ResNet against another clip of that speaker. In brackets: how many of the 8 speakers scored higher than with 30 s.
 
 | Model | 30 s | 90 s | 120 s | 300 s |
 |---|---|---|---|---|

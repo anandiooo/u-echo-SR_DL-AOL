@@ -25,7 +25,7 @@ CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 # Also in web/src/lib/sample.ts. Why 20 s: docs/MODEL_INTEGRATION.md, "Sample length".
 MIN_SAMPLE_S = 20
-MAX_SAMPLE_S = 90
+MAX_SAMPLE_S = 30
 SAMPLE_TOLERANCE_S = 1.0  # the browser stops at the limit, give or take a chunk
 MIN_SNR_DB = 10.0
 MIN_SPEECH_RMS = 0.005

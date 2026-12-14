@@ -143,8 +143,8 @@ export function VoiceStep() {
       onDrop={drop}
     >
       <p className="text-secondary">
-        Read the passage below out loud. <Brand /> copies your voice from {MIN_SECONDS} to 30
-        seconds of clear speech.
+        Read the passage below out loud. <Brand /> copies your voice from {MIN_SECONDS} to{' '}
+        {MAX_SECONDS} seconds of clear speech.
       </p>
       <div className="flex flex-col gap-16 rounded-md border bg-surface p-16 tablet:p-24">
         <div className="flex flex-wrap items-center justify-between gap-8">

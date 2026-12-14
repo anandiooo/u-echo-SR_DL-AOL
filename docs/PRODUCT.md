@@ -17,7 +17,7 @@ Record your voice once; after that, type the narration and hear it in your own v
 Home is one page. Its "studio card" holds a vertical 3-step stepper: ① Your voice → ② Your words → ③ Listen. One step is open at a time, and finished steps collapse to a one-line summary. There are no separate Loading or Result pages.
 
 1. **Hero:** explains echo, with three facts: 20–30 s sample, English only, sample deleted after use.
-2. **① Your voice:** read the passage out loud and record it, or upload a file. 20 to 90 seconds; reading the passage takes about 30. The backend checks duration and noise → "Sounds clear" or an error. Afterwards: play it back or "Re-record".
+2. **① Your voice:** read the passage out loud and record it, or upload a file. 20 to 30 seconds; recording stops by itself at 30. The backend checks duration and noise → "Sounds clear" or an error. Afterwards: play it back or "Re-record".
 3. **② Your words:** type English text (max 500 characters) or start from a sample sentence, choose a model, "Make it speak". Opens when ① is done.
 4. **③ Listen, generating:** the waveform grows as audio is generated, with the four real pipeline stages and their timings. Cancel.
 5. **③ Listen, result:** switch between Original and AI voice, play, "NN% sounds like you" (real SECS), Download WAV or MP3, Try another sentence, "For the nerds" (SECS, MCD, RTF, checkpoint, Add noise, Compare models), rating (Not really / Kinda / Spot on). "Edit" reopens ②.

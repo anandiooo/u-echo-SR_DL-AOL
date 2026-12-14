@@ -35,7 +35,7 @@ const type: [string, string][] = [
   ['type-quote', '“Good morning everyone…”'],
   ['type-body-lg', 'echo learns your voice from a short sample of speech.'],
   ['type-body', 'Read the sentence above out loud.'],
-  ['type-body-sm', '20 to 90 seconds · or drop an audio file'],
+  ['type-body-sm', '20 to 30 seconds · or drop an audio file'],
   ['type-label', 'Record my voice'],
   ['type-label-sm', 'Upload'],
   ['type-chip', 'Sounds clear'],

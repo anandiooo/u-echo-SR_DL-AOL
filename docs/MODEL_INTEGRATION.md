@@ -20,7 +20,7 @@ Qwen3-TTS reads the text itself. Our models and kNN-VC convert one voice into an
 - **Do not report Qwen3-TTS or kNN-VC scores as results of our model.**
 - The weights are not in git. Put `final.pt` in `models/echo-v0/` to `models/echo-v3/`. echo-v0 and echo-v1 also need `speaker_encoder.pt` (the same file for both).
 - `models/archive/` (not in git) holds everything the app does not use: the original training output of echo-v0 and echo-v1, the training code of echo-v2 and echo-v3, and the zips. The zip names are one off: `echo-v1.zip` is echo-v0, `echo-v2.zip` is echo-v1, and `echo-v3.zip` is the training code.
-- The first run downloads the ready-made models (about 3 GB for Qwen3-TTS, 2 GB for our model), so it needs internet and takes a while.
+- The first run downloads the ready-made models (about 3 GB for Qwen3-TTS, 2 GB for our model), so it needs internet and takes a while. To get everything at once and work offline after that, run `python api/prepare_offline.py`, also after adding a model.
 
 ## Scores
 

@@ -33,7 +33,7 @@ Mood: fun, professional, warm, human. Light beige background.
 Rules: sunflower is never text on beige (fails contrast) — only on dark cards or as a fill with dark text. All text must pass WCAG AA (4.5:1). `text/accent` on mint is only 4.3:1: use `text/primary` there.
 
 ## Typography
-Headings/quotes: **Besley SemiBold** (italic for one accent word). UI/body: **Onest** (Regular, Medium, SemiBold).
+Headings/quotes: **Besley SemiBold** (italic for one accent word). UI/body: **Onest** (Regular, Medium, SemiBold). Both come from the `@fontsource` packages, not Google Fonts, so they work without internet.
 | Style | Size / line-height | Notes |
 |---|---|---|
 | display | 72 / 104% | tracking −3%, one per page (Home, About) |
@@ -82,6 +82,7 @@ Breakpoints: tablet 768 (8 col, 48 margin) · mobile 375 (4 col, 16 gutter, 24 m
 - **Card**: surface, lg radius, 24 padding, shadow-sm.
 - **PlayButton**: Small 30 · Large 56, circular, needs aria-label.
 - **RecordButton**: Idle (emerald, mic) → Recording (red, stop, timer, live waveform) → Done (ink, play, "Sounds clear"). Space/Enter toggles.
+- **Live transcript**: the page `/transcribe`. Round record button, then a dark voice block with the text. Settled words are `text/on-dark`, new words the same colour at `opacity-tentative`.
 - **Nav**: logo lockup left, links + "Try it" right, full content width.
 - **Logo**: dot + two arcs (voice + echo). App icon = sunflower/mint on deep green rounded square.
 

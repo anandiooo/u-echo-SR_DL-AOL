@@ -11,6 +11,7 @@ It is the final project for BINUS **Deep Learning** (COMP6826001) and **Speech R
 
 ## Features
 
+- **Live transcript:** talk and watch your words appear, with speech recognition that runs on your own computer. Then use the text as your narration
 - Record in the browser, or upload a WAV, MP3 or M4A file (up to 10 MB)
 - Checks the recording's length and background noise before using it
 - Choose between six models: Qwen3-TTS and kNN-VC (ready-made), and our own echo-v0, echo-v1, echo-v2 and echo-v3
@@ -38,13 +39,24 @@ npm install
 cd ..
 ```
 
-The first generation downloads the ready-made models (about 3 GB), so it needs internet and takes longer. The default model needs an NVIDIA GPU. A "SoX could not be found" message in the API terminal is harmless.
+The first live transcript downloads Whisper small.en (about 1 GB). The first generation downloads the ready-made models (about 3 GB), so it needs internet and takes longer. The default model needs an NVIDIA GPU. A "SoX could not be found" message in the API terminal is harmless.
 
 Already installed echo before? Run `pip install -r api\requirements.txt` again in `echo-env`, because the default model needs new packages. To try our own models too, ask the team for the weights and put them in `models/echo-v0/` to `models/echo-v3/`: one `final.pt` in each, plus `speaker_encoder.pt` for v0 and v1. They are not in git.
 
+**Use it without internet (once, while online)**
+
+```powershell
+conda activate echo-env
+python api\prepare_offline.py
+```
+
+This downloads everything, then runs the live transcript and every model again with the internet cut off. When it says "Ready", restart the API: from then on options A and B below work with no connection at all. Our own models are skipped if their weights are missing. Run it again after adding a model. To let the API use the internet again, delete `models/pretrained/offline-ready`.
+
+Two things still need internet: sharing echo online (option C) and the GitHub link on the "What is echo?" page.
+
 **Run the website**
 
-Pick one option. Both need the model weights on first use (about 3 GB, needs internet).
+Pick one option. The first use downloads the model weights (about 3 GB), unless you ran the offline step above.
 
 **Option A — full local (development, hot reload)**
 
@@ -157,6 +169,8 @@ Browser (React)  ──▶  FastAPI  ──▶  job queue  ──▶  voice mode
 3. **Writing:** a generator turns the text and embedding into a mel-spectrogram
 4. **Sound:** a vocoder turns the mel-spectrogram into audio, which is then scored
 
+The **live transcript** works differently: the browser streams the microphone over a WebSocket, and Whisper small.en transcribes the sentence again every half second while you talk. See [Architecture](docs/ARCHITECTURE.md#live-transcript).
+
 Generation runs as a background job, one at a time, because the target GPU has 8 GB of memory. The web app checks the job's status about once a second.
 
 **Built with:** React, TypeScript, Vite and Tailwind CSS (web); FastAPI, NumPy, PyAV and SQLite (API). The voice model uses PyTorch.
@@ -168,6 +182,7 @@ api/      FastAPI server, job queue and audio pipeline
 deploy/   nginx config and start script for the built app
 models/   Voice models: code, weights and the list the app offers
 web/      React app: pages, components and design tokens
+eval/     Speech recognition experiments and their results
 docs/     Product brief, architecture, design system and guides
 ```
 
@@ -190,6 +205,8 @@ The scores so far, and how they were measured, are in [Model integration](docs/M
 | [Architecture](docs/ARCHITECTURE.md) | System design and API contract |
 | [Model integration](docs/MODEL_INTEGRATION.md) | How to connect the trained model |
 | [Design system](docs/DESIGN.md) | Colours, type, components and layout |
+| [Speech Recognition slides](docs/SR_SLIDES.md) | Content for the SR slides, with the measured results |
+| [User testing kit](docs/USER_TESTING.md) | Tasks, questions and empty tables for the user test |
 | [AI usage log](docs/AI_USAGE_LOG.md) | Where AI tools helped |
 | [Brief checklist](docs/BRIEF_CHECKLIST.md) | What the course brief asks for, and what is left |
 

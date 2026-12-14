@@ -24,12 +24,21 @@ Home is one page. Its "studio card" holds a vertical 3-step stepper: ① Your vo
 6. **Good to know:** why 30 seconds, voice safety, how it works.
 7. **What is echo?** (separate page): a short explanation for anyone: the case study (Bu Rina), how it makes your voice, our four models, how well they work, diagrams and details to open, and privacy. It does not follow the course brief; the report does. Values come from `web/src/data/models.ts`.
 
+## Live transcript (Speech Recognition)
+Separate page, `/transcribe`. **Why:** typing a narration is slow too, and lecturers already know how to explain their topic out loud.
+1. Tap the microphone and explain the topic, up to 10 minutes. Words appear while talking. Pale words may still change. The delay is always visible.
+2. Tap to stop. See the words, the delay and the real-time factor.
+3. **Use it in echo** puts the text in "Your words", where it can be corrected and read in your own voice. Or **Copy** it.
+
+Everything runs on our own computer, with no outside speech recognition service. English only.
+
 ## Error states (must exist)
 Too much background noise · Sample too short (<30 s) · Unsupported file (WAV/MP3/M4A, ≤10 MB) · Empty text · Text too long (>500 chars) · Model busy (queue full).
 Limits above are proposals — confirm with the team.
 
 ## Scope (MVP for deadline)
 In: record/upload, quality check, generate with model choice, generating state with real stages, result with metrics, download, rating, error states, About page with real data.
+Also in, for Speech Recognition: the live transcript.
 Out (future): speech-recognition practice mode, PPTX import, per-sentence regeneration, LMS integration, mobile layouts (breakpoints documented only).
 
 ## Rubric map (Deep Learning)

@@ -7,6 +7,7 @@ Read these before writing code:
 - `docs/PRODUCT.md` — case study, users, flows, scope
 - `docs/ARCHITECTURE.md` — system design, API contract, folder layout
 - `docs/MODEL_INTEGRATION.md` — how to connect the trained model
+- `docs/SR_SLIDES.md`, `docs/USER_TESTING.md` — Speech Recognition course: slide content, results, user test
 - `docs/DESIGN.md` — design system rules (tokens, type, components, layout)
 
 ## Golden rules
@@ -35,6 +36,7 @@ When implementing a screen, read the specific frame via the Figma MCP (`get_desi
 ## Commands
 - Frontend: `cd web && npm install && npm run dev`
 - Backend: `conda activate echo-env && cd api && pip install -r requirements.txt && python -m uvicorn main:app --reload` (conda env `echo-env`, Python 3.12; never create a `.venv`)
+- Speech recognition experiments: `python eval/asr_eval.py` (needs `eval/requirements.txt`)
 - Lint/format: `ruff check .` · `npm run lint` (web)
 
 ## Working style

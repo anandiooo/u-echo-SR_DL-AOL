@@ -131,10 +131,10 @@ from anywhere but the tunnel is ignored.
 - Demo with several people enrolling at once? Raise `zone=heavy`
   (`rate=20r/m burst=3`). `r/m` is per minute; `20r/m` equals one every 3 s.
 - Job polling is about one request per second. Keep `zone=api` above that.
-- The CSP allows Google Fonts because `web/index.html` loads them. A new external
+- The CSP allows nothing from other sites: the fonts are in the build. A new external
   asset needs its origin added in `security-headers.conf`, or the browser blocks it.
-- If you move the repo folder, update `root`, `auth_basic_user_file` and the two
-  `include` lines. Those paths are absolute.
+- If you move the repo folder, update `root`. It is the only absolute project path. A
+  wrong one does not fail: nginx quietly serves the old folder's build.
 - Basic auth has no lockout. Use a long password, share it out of band, and close
   the tunnel when the demo is over.
 

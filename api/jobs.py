@@ -130,7 +130,7 @@ class JobQueue:
         self.voices: dict[str, pipeline.Voice] = {}
         self.jobs: dict[str, Job] = {}
         self._queue: asyncio.Queue[Job] = asyncio.Queue()
-        self.gpu = asyncio.Lock()  # shared with live.py: one job or one live transcript at a time
+        self.gpu = asyncio.Lock()  # shared with live.py: one job or one recording at a time
 
     @property
     def waiting(self) -> int:

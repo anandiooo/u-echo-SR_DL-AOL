@@ -1,4 +1,4 @@
-# User testing kit: live transcript
+# User testing kit: reading along
 
 For the Speech Recognition form, sections 5 to 9. **Every table here is empty on purpose.** Fill it only with what real people did and said. The form (21.6, 21.7) calls made-up users, ratings or quotes serious misconduct, also when AI wrote them.
 
@@ -23,15 +23,15 @@ Ask before the test, and write the answers down. This is also the proof that the
 Use U1 to U5 in the report, not names, unless someone agrees to be named.
 
 ## Test, about 15 minutes each
-Same laptop, microphone and room for everyone. Open **Live transcript** once before the first person comes, because the first start loads the model. Do not help unless someone is stuck for a minute, and write it down when you do.
+Same laptop, microphone and room for everyone. Make one recording before the first person comes, because the first start loads the model. Do not help unless someone is stuck for a minute, and write it down when you do.
 
 | Task | Say this | Watch for |
 |---|---|---|
-| 1 | "Explain one idea from your course for about a minute, and watch the text." | Do they look at the text? Do they wait for it? Do pale words confuse them? |
-| 2 | "Now read this passage out loud." (one passage below) | Wrong words: technical terms, names, numbers |
-| 3 | "Turn your explanation into a narration in your own voice." | Do they find **Use it in echo**? Do they correct the text? |
+| 1 | "Record your voice by reading the passage." | Do they notice the words lighting up? Do they wait for them? How many words are counted at the end? |
+| 2 | "Record again, but explain one idea from your course instead." | Does echo notice? Do they understand the message and its two buttons? |
+| 3 | "Make a narration in your own voice." | Do they get to the result alone? |
 
-After tasks 1 and 2, copy the six numbers under the transcript. The server also adds them to `api/data/transcripts.csv`, without the words.
+During tasks 1 and 2, write down the word count on the passage. The server adds the delay of every recording to `api/data/transcripts.csv`, without the words.
 
 | User | Task 1 done alone (yes/no) | Task 2 done alone | Task 3 done alone | Median delay (s) | What we saw |
 |---|---|---|---|---|---|
@@ -44,10 +44,10 @@ After tasks 1 and 2, copy the six numbers under the transcript. The server also 
 ## Questions
 1 = strongly disagree, 5 = strongly agree.
 
-1. **Ease of use:** the live transcript was easy to use.
-2. **Responsiveness:** the words came quickly enough.
-3. **Transcription quality:** the text was what I said.
-4. **Overall satisfaction:** I would use this to prepare a narration.
+1. **Ease of use:** recording my voice was easy.
+2. **Responsiveness:** the words lit up quickly enough.
+3. **Transcription quality:** echo heard what I said.
+4. **Overall satisfaction:** I would use this to make a narration.
 5. What was the most useful part?
 6. What went wrong or confused you?
 7. What is missing?

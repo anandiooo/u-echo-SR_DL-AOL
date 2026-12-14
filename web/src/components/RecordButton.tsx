@@ -14,6 +14,8 @@ interface RecordButtonProps {
   seconds?: number;
   analyser?: AnalyserNode | null;
   playing?: boolean;
+  /** Shown under the waveform while recording. */
+  children?: ReactNode;
   /** Starts or stops recording. A native button, so Space and Enter work. */
   onToggle: () => void;
   onPlay?: () => void;
@@ -38,6 +40,7 @@ export function RecordButton({
   seconds = 0,
   analyser = null,
   playing,
+  children,
   onToggle,
   onPlay,
 }: RecordButtonProps) {
@@ -117,6 +120,7 @@ export function RecordButton({
           </span>
         </div>
       )}
+      {recording && children}
     </div>
   );
 }

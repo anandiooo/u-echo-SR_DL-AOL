@@ -1,4 +1,4 @@
-"""Measure the live transcript: how accurate (WER, CER) and how fast (delay, RTF).
+"""Measure the live speech recognition: how accurate (WER, CER) and how fast (delay, RTF).
 
     python eval/asr_eval.py                                # all conditions, LibriSpeech clips
     python eval/asr_eval.py --only clean noise10           # some of them

@@ -6,11 +6,13 @@ import { Button } from './Button';
 interface ErrorCardProps {
   error: AppError;
   onAction: () => void;
+  /** A second way out, next to the action of the error. */
+  other?: { label: string; onClick: () => void };
   /** Inside another card: no border or shadow of its own. */
   inset?: boolean;
 }
 
-export function ErrorCard({ error, onAction, inset = false }: ErrorCardProps) {
+export function ErrorCard({ error, onAction, other, inset = false }: ErrorCardProps) {
   return (
     <div
       role="alert"
@@ -25,7 +27,10 @@ export function ErrorCard({ error, onAction, inset = false }: ErrorCardProps) {
         <h3 className="type-heading-3">{errorTitle(error.code)}</h3>
         <p className="type-body text-secondary">{error.message}</p>
       </div>
-      <Button variant="strong" label={error.action} onClick={onAction} />
+      <div className="flex flex-wrap gap-12">
+        <Button variant="strong" label={error.action} onClick={onAction} />
+        {other && <Button variant="secondary" {...other} />}
+      </div>
     </div>
   );
 }

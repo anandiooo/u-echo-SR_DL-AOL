@@ -8,7 +8,6 @@ import About from './pages/About';
 import Components from './pages/Components';
 import Home from './pages/Home';
 import Tokens from './pages/Tokens';
-import Transcribe from './pages/Transcribe';
 
 function ScrollOnNavigate() {
   const { pathname, hash, key } = useLocation();
@@ -37,7 +36,6 @@ export default function App() {
         <Nav />
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/transcribe" element={<Transcribe />} />
           <Route path="/about" element={<About />} />
           <Route path="/tokens" element={<Tokens />} />
           <Route path="/components" element={<Components />} />

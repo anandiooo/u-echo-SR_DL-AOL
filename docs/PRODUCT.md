@@ -24,11 +24,11 @@ Home is one page. Its "studio card" holds a vertical 3-step stepper: ① Your vo
 6. **Good to know:** why 30 seconds, voice safety, how it works.
 7. **What is echo?** (separate page): a short explanation for anyone: the case study (Bu Rina), how it makes your voice, our four models, how well they work, diagrams and details to open, and privacy. It does not follow the course brief; the report does. Values come from `web/src/data/models.ts`.
 
-## Live transcript (Speech Recognition)
-Separate page, `/transcribe`. **Why:** typing a narration is slow too, and lecturers already know how to explain their topic out loud.
-1. Tap the microphone and explain the topic, up to 10 minutes. Words appear while talking. Pale words may still change. The delay is always visible.
-2. Tap to stop. See the words, the delay and the real-time factor.
-3. **Use it in echo** puts the text in "Your words", where it can be corrected and read in your own voice. Or **Copy** it.
+## Reading along (Speech Recognition)
+Part of ① Your voice, only for recordings. **Why:** people stop early, skip lines or say something else, and only notice after waiting for a result.
+1. While recording, words of the passage change colour once echo hears them. One line shows the newest words and the delay.
+2. After recording, echo checks if it was the passage. If not: "That didn't sound like the passage", with **Record again** and **Use it anyway**. It never blocks, because a voice can be copied from any clear speech.
+3. If speech recognition is not available (GPU busy, models still loading), recording works as before, without the check.
 
 Everything runs on our own computer, with no outside speech recognition service. English only.
 
@@ -38,7 +38,7 @@ Limits above are proposals — confirm with the team.
 
 ## Scope (MVP for deadline)
 In: record/upload, quality check, generate with model choice, generating state with real stages, result with metrics, download, rating, error states, About page with real data.
-Also in, for Speech Recognition: the live transcript.
+Also in, for Speech Recognition: following along while the user reads the passage.
 Out (future): speech-recognition practice mode, PPTX import, per-sentence regeneration, LMS integration, mobile layouts (breakpoints documented only).
 
 ## Rubric map (Deep Learning)

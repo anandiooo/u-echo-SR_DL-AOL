@@ -45,7 +45,8 @@ export function useRecorder(maxSeconds: number, onDone: (audio: Blob) => void) {
     if (recorder && recorder.state !== 'inactive') recorder.stop();
   }, []);
 
-  const start = useCallback(async () => {
+  /** Gives the microphone stream, so something else can listen too. */
+  const start = useCallback(async (): Promise<MediaStream | undefined> => {
     if (active.current || starting.current) return;
     // Browsers hide the microphone on plain HTTP, so no permission setting can help there.
     if (!window.isSecureContext) {
@@ -85,6 +86,7 @@ export function useRecorder(maxSeconds: number, onDone: (audio: Blob) => void) {
       active.current = { recorder, stream, context, timer };
       setSeconds(0);
       setAnalyser(node);
+      return stream;
     } catch {
       stream?.getTracks().forEach((t) => t.stop());
       throw new AppError(

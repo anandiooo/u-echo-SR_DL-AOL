@@ -23,7 +23,7 @@ Browser (React)  ──HTTP/JSON──▶  FastAPI  ──queue──▶  GPU wo
 - **Privacy:** sample stored in `tmp/` until its job ends (or 30 min if never used), then deleted. The voice embedding (for Qwen3-TTS, also up to 15 s of the recording as sound codes and its words) stays in memory and the generated audio in `tmp/` for 30 min. Persist only metrics and ratings. The browser keeps its own copy of the recording for the open tab and re-enrolls if the server needs it again (for example to compare models).
 - **CORS** enabled for the Vite dev server. WebSockets ignore CORS, so `api/live.py` checks the origin itself.
 - **Works without internet:** the models run on this computer and the fonts are part of the web app. `api/prepare_offline.py` downloads the rest, proves that every model runs with the internet cut off, and writes `models/pretrained/offline-ready`. If that file exists, `api/config.py` turns on Hugging Face's offline mode, so loading a model no longer waits for a server it cannot reach.
-- **Live transcript** shares the GPU with the jobs through one lock: while someone is talking, jobs wait, and the other way round you get `busy`. A transcript stops after 10 minutes.
+- **Following the reading** shares the GPU with the jobs through one lock: while someone records, jobs wait. The other way round the socket says `busy`, and the recording goes on without the reading check.
 
 ## API contract
 | Method & path | Request | Response |
@@ -34,7 +34,7 @@ Browser (React)  ──HTTP/JSON──▶  FastAPI  ──queue──▶  GPU wo
 | `DELETE /jobs/{id}` | — | `{ok: true}` (cancels a queued or running job) |
 | `GET /audio/{id}` | `?download=true` to save as a file, `&format=mp3` for MP3 (default `wav`) | `audio/wav` or `audio/mpeg` (128 kbps, converted on request), named like `echo-ai-voice_qwen3tts_2026-12-12_221530.wav` (with `_noise10db` before the date if noise was added). The file holds its model, sample length, noise, scores and date as RIFF INFO tags (ID3 tags in MP3), but never the typed text |
 | `POST /jobs/{id}/rating` | `{rating: 1\|2\|3}` | `{ok: true}` |
-| `WS /transcribe` | see [Live transcript](#live-transcript) | live updates while the user talks |
+| `WS /transcribe` | see [Following the reading](#following-the-reading) | live updates while the user records |
 | `GET /models` | — | `[{id, label, checkpoint, is_default}]` |
 | `GET /health` | — | `{device, vram_used_gb, models_loaded, queue_length}` |
 
@@ -48,9 +48,17 @@ Error responses: `{error: {code, message, action}}` with codes `too_noisy`, `too
 
 **MCD** (in dB, lower is better) needs a real recording of the same words, which does not exist for the typed sentence. So `api/mcd.py` cuts off the last 7–10 s of the sample, clones the rest, lets the model read the words of the cut-off part (written down by Whisper), and compares the two after lining them up in time (DTW). It is measured once per voice, model and noise level, so every sentence of that voice shows the same value. `null` if it could not be measured. This extra work is not part of `rtf` and `seconds_total`.
 
-## Live transcript
-![How the live transcript works](diagrams/live-transcript.svg)
+## Following the reading
+![How echo follows the reading](diagrams/follow-along.svg)
 
+Step 1 sends the microphone to `WS /transcribe` while it records. The API only returns words. The browser compares them with the passage (`web/src/lib/reading.ts`):
+
+- It lines up both texts (longest common subsequence), so skipped, extra and misheard words are fine. A match counts only next to another match, because words like "the" occur in any text.
+- **Reading** means: at least 60% of the passage was read, or at least 60% of what was said is in the passage (for people who stop early).
+- Tried on 2026-12-14 with the app's own recogniser: the passage in four synthetic Kokoro voices (in full, the first 20 s, and with white noise at 10 dB SNR) scored 0.99–1.00, and 20 LibriSpeech recordings of other texts (39–45 s) scored 0.00–0.05. Not tried yet with real people reading the passage.
+- The check never blocks: the user can use the recording anyway. Uploaded files are not checked. If listening fails, there is no check.
+
+### How the speech recognition works
 Whisper small.en, running on our own GPU (`models/asr.py`). Whisper is made for finished recordings, so we run it again and again on the sentence being spoken:
 
 1. The browser sends 16-bit mono sound in pieces of 0.1 s. The server resamples it to 16 kHz.
@@ -73,7 +81,7 @@ Messages on `WS /transcribe`:
 
 `latency_s` is the age of the oldest sound that is in a transcript for the first time: the longest any sound in this update waited, measured from its arrival at the server. `rtf` is Whisper's working time divided by the length of the sound.
 
-Privacy: sound and words stay in memory and are never saved. `api/data/transcripts.csv` gets one row per transcript with only the numbers of `done`.
+Privacy: sound and words stay in memory and are never saved. `api/data/transcripts.csv` gets one row per recording with only the numbers of `done`.
 
 Experiments: `eval/asr_eval.py` (accuracy and speed per condition) and `eval/check_server.py` (real time, through the API). Results are in `eval/results/`.
 
@@ -111,7 +119,7 @@ The discriminator is only used in training. Data, losses and settings: `MODEL_IN
 web/
   src/tokens/        tokens.css + tailwind theme (from Figma variables)
   src/components/    shared UI parts, listed in DESIGN.md
-  src/pages/         Home, Live transcript, About, plus /components and /tokens previews
+  src/pages/         Home, About, plus /components and /tokens previews
   src/studio/        the card on Home: voice, words, generating, result
   src/lib/api.ts     API client + job polling
 api/
@@ -119,7 +127,7 @@ api/
   jobs.py            queue + worker
   pipeline.py        stages + metrics
   mcd.py             mel-cepstral distortion
-  live.py            live transcript over a WebSocket
+  live.py            speech recognition while recording, over a WebSocket
   prepare_offline.py  run once while online, so echo works without internet
   storage.py         tmp audio, SQLite, CSV log
 models/              voice models: code and weights (weights are not in git)

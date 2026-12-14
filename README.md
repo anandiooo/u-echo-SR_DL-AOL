@@ -11,7 +11,7 @@ It is the final project for BINUS **Deep Learning** (COMP6826001) and **Speech R
 
 ## Features
 
-- **Live transcript:** talk and watch your words appear, with speech recognition that runs on your own computer. Then use the text as your narration
+- **Follows your reading:** while you record, live speech recognition on your own computer lights up the words you have read, and asks you if it was another text
 - Record in the browser, or upload a WAV, MP3 or M4A file (up to 10 MB)
 - Checks the recording's length and background noise before using it
 - Choose between six models: Qwen3-TTS and kNN-VC (ready-made), and our own echo-v0, echo-v1, echo-v2 and echo-v3
@@ -39,7 +39,7 @@ npm install
 cd ..
 ```
 
-The first live transcript downloads Whisper small.en (about 1 GB). The first generation downloads the ready-made models (about 3 GB), so it needs internet and takes longer. The default model needs an NVIDIA GPU. A "SoX could not be found" message in the API terminal is harmless.
+The first recording downloads Whisper small.en (about 1 GB). The first generation downloads the ready-made models (about 3 GB), so it needs internet and takes longer. The default model needs an NVIDIA GPU. A "SoX could not be found" message in the API terminal is harmless.
 
 Already installed echo before? Run `pip install -r api\requirements.txt` again in `echo-env`, because the default model needs new packages. To try our own models too, ask the team for the weights and put them in `models/echo-v0/` to `models/echo-v3/`: one `final.pt` in each, plus `speaker_encoder.pt` for v0 and v1. They are not in git.
 
@@ -50,7 +50,7 @@ conda activate echo-env
 python api\prepare_offline.py
 ```
 
-This downloads everything, then runs the live transcript and every model again with the internet cut off. When it says "Ready", restart the API: from then on options A and B below work with no connection at all. Our own models are skipped if their weights are missing. Run it again after adding a model. To let the API use the internet again, delete `models/pretrained/offline-ready`.
+This downloads everything, then runs the speech recognition and every model again with the internet cut off. When it says "Ready", restart the API: from then on options A and B below work with no connection at all. Our own models are skipped if their weights are missing. Run it again after adding a model. To let the API use the internet again, delete `models/pretrained/offline-ready`.
 
 Two things still need internet: sharing echo online (option C) and the GitHub link on the "What is echo?" page.
 
@@ -169,7 +169,7 @@ Browser (React)  ──▶  FastAPI  ──▶  job queue  ──▶  voice mode
 3. **Writing:** a generator turns the text and embedding into a mel-spectrogram
 4. **Sound:** a vocoder turns the mel-spectrogram into audio, which is then scored
 
-The **live transcript** works differently: the browser streams the microphone over a WebSocket, and Whisper small.en transcribes the sentence again every half second while you talk. See [Architecture](docs/ARCHITECTURE.md#live-transcript).
+While you record, the browser also streams the microphone over a WebSocket. Whisper small.en transcribes the sentence again every half second, and the web app compares the words with the passage. See [Architecture](docs/ARCHITECTURE.md#following-the-reading).
 
 Generation runs as a background job, one at a time, because the target GPU has 8 GB of memory. The web app checks the job's status about once a second.
 

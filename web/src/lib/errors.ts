@@ -20,7 +20,7 @@ const titles: Record<string, string> = {
   voice_expired: 'We no longer have your voice',
   job_not_found: 'This result is gone',
   generation_failed: 'That didn’t work',
-  transcription_failed: 'We stopped hearing you',
+  not_reading: 'That didn’t sound like the passage',
   rate_limited: 'Too many requests',
   mic_blocked: 'We can’t reach your mic',
   offline: 'We can’t reach echo',

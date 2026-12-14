@@ -3,7 +3,6 @@ import { Logo } from './Logo';
 
 const links = [
   ['/#try', 'Try it'],
-  ['/transcribe', 'Live transcript'],
   ['/about', 'What is echo?'],
 ];
 

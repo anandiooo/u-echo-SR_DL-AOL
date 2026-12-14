@@ -82,7 +82,7 @@ Breakpoints: tablet 768 (8 col, 48 margin) · mobile 375 (4 col, 16 gutter, 24 m
 - **Card**: surface, lg radius, 24 padding, shadow-sm.
 - **PlayButton**: Small 30 · Large 56, circular, needs aria-label.
 - **RecordButton**: Idle (emerald, mic) → Recording (red, stop, timer, live waveform) → Done (ink, play, "Sounds clear"). Space/Enter toggles.
-- **Live transcript**: the page `/transcribe`. Round record button, then a dark voice block with the text. Settled words are `text/on-dark`, new words the same colour at `opacity-tentative`.
+- **Reading along** (step 1, while recording): words of the passage turn `text/accent` once heard, the chip counts them, and one line in the record box shows the newest words (not settled yet: `opacity-tentative`) and the delay.
 - **Nav**: logo lockup left, links + "Try it" right, full content width.
 - **Logo**: dot + two arcs (voice + echo). App icon = sunflower/mint on deep green rounded square.
 

@@ -3,9 +3,6 @@ import { Brand } from './Brand';
 import { ButtonLink } from './Button';
 import { Logo } from './Logo';
 
-const link = ({ isActive }: { isActive: boolean }) =>
-  `type-body rounded-sm py-8 hover:text-primary ${isActive ? 'text-primary' : 'text-secondary'}`;
-
 export function Nav() {
   return (
     <nav
@@ -21,10 +18,12 @@ export function Nav() {
         </p>
       </div>
       <div className="flex items-center gap-12 tablet:gap-40">
-        <NavLink to="/transcribe" className={link}>
-          Live transcript
-        </NavLink>
-        <NavLink to="/about" className={link}>
+        <NavLink
+          to="/about"
+          className={({ isActive }) =>
+            `type-body rounded-sm py-8 hover:text-primary ${isActive ? 'text-primary' : 'text-secondary'}`
+          }
+        >
           What is <Brand />?
         </NavLink>
         <ButtonLink to="/#try" label="Try it" variant="strong" />

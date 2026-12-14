@@ -46,7 +46,7 @@ def missing_weights(model_id: str) -> bool:
 
 
 def run_all() -> bool:
-    """Run the live transcript and every model the way the app does. True if all of them work."""
+    """Run the speech recognition and every model the way the app does. True if all of them work."""
     import numpy as np
 
     from models import asr, registry
@@ -58,7 +58,7 @@ def run_all() -> bool:
         embedding = model.embed(sample.astype(np.float32))
         model.voiceprint(model.vocode(model.generate_mel(TEXT, embedding, lambda _: None)))
 
-    steps = {"Live transcript": asr.load}
+    steps = {"Speech recognition": asr.load}
     for entry in registry.ENTRIES.values():
         if missing_weights(entry.id):
             print(f"  skipped  {entry.label}: no weights in models/{entry.id}/", flush=True)

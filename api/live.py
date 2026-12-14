@@ -1,4 +1,7 @@
-"""Live transcript over a WebSocket. The messages are described in docs/ARCHITECTURE.md."""
+"""Speech recognition while someone records their voice, over a WebSocket.
+
+The messages are described in docs/ARCHITECTURE.md.
+"""
 
 import asyncio
 import logging
@@ -161,7 +164,7 @@ async def transcribe(ws: WebSocket, gpu: asyncio.Lock) -> None:
         if not isinstance(rate, int) or rate not in SAMPLE_RATES:
             raise errors.bad_request()
         try:
-            # Wait a moment: someone's previous transcript may still be closing.
+            # Wait a moment: the previous recording may still be closing.
             await asyncio.wait_for(gpu.acquire(), GPU_WAIT_S)
         except TimeoutError:
             raise errors.busy() from None
@@ -176,7 +179,7 @@ async def transcribe(ws: WebSocket, gpu: asyncio.Lock) -> None:
         pass  # the tab was closed
     except Exception as e:
         if not isinstance(e, errors.ApiError):
-            log.exception("Live transcript failed")
+            log.exception("Live speech recognition failed")
             e = errors.transcription_failed()
         try:
             await ws.send_json({"type": "error", "error": e.body()})

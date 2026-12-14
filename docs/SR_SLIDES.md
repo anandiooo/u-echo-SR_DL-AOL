@@ -2,6 +2,8 @@
 
 Written on 2026-12-14 against `Form Submit Final Project COMP6822001.docx`. All numbers come from `eval/results/librispeech/`. `[fill]` means we do not have it yet. **Never fill it with invented data.**
 
+**Changed later on 2026-12-14:** the live transcript page is gone. The same speech recognition now follows the user while they read the passage in step 1. The measurements below are still valid, because the recogniser did not change. **The team still has to agree on the new research question**, and check that this smaller role is enough for the form, which asks for "real-time transcription displayed to the user": step 1 shows only the newest words and the delay.
+
 ## Status
 
 | # | Item | Status | What is left for the team |
@@ -11,7 +13,7 @@ Written on 2026-12-14 against `Form Submit Final Project COMP6822001.docx`. All 
 | 3 | Latency, RTF, partial transcripts (slide 13) | **Done** | Optional: `check_server.py` for a longer real-time check |
 | 4 | Transcript examples (slide 14) | **Done** for clean speech | Add examples from your own speakers |
 | 5 | User testing, 5 or more people (slide 15) | **Not started** | Only you can do this: `USER_TESTING.md` |
-| 6 | Architecture with ASR | **Done** | Put `diagrams/live-transcript.svg` on a slide |
+| 6 | Architecture with ASR | **Done** | Put `diagrams/follow-along.svg` on a slide |
 | 7 | Implementation | **Done** | |
 | 8 | Discussion | **Half** | Add what users said |
 | 9 | AI usage declaration | **Text ready** | Fill the `[fill]` cells in `AI_USAGE_LOG.md`: how *you* checked each output |
@@ -22,18 +24,18 @@ Written on 2026-12-14 against `Form Submit Final Project COMP6822001.docx`. All 
 Keep the slide, and add one line of proof: "We talked to [fill] lecturers. They make [fill] videos per semester and spend [fill] minutes on the voice of each one." Say clearly that Bu Rina is an example person based on them. Until the interviews are done, she is an assumption, and the form does not accept that.
 
 ## 03 Research question (item 10)
-> **Can a speech recognition model that runs on one laptop turn a lecturer's spoken explanation into text while they talk, accurately and quickly enough to use as narration?**
+> **Can a speech recognition model that runs on one laptop follow a lecturer while they read a passage, accurately and quickly enough to tell whether they are reading it?** (draft)
 
 1. How accurate is it, and what makes it worse? (WER, CER)
 2. How fast do words appear? (delay, real-time factor)
-3. Does it help lecturers prepare narration? (user test)
+3. Can it tell reading from other speech, and does that help lecturers make a good recording? (user test)
 
-Link to the voice cloner: the lecturer explains out loud, corrects the text, and echo reads it in their voice.
+Link to the voice cloner: a good voice sample is the first step. The check catches people who stop early or say something else before they wait for a result.
 
 ## System architecture (item 6)
-![Live transcript](diagrams/live-transcript.svg)
+![Following the reading](diagrams/follow-along.svg)
 
-Microphone → WebSocket → 16 kHz → Silero VAD → Whisper small.en every 0.5 s → compare two passes → text on screen while talking. Nothing goes to an outside service.
+Microphone → WebSocket → 16 kHz → Silero VAD → Whisper small.en every 0.5 s → compare two passes → line up with the passage → words light up while talking. Nothing goes to an outside service.
 
 Be ready to explain:
 - **Why not record first?** The form does not count that as real-time. We transcribe during speech.
@@ -104,7 +106,7 @@ Real output, clean speech.
 | an **intrenchment** | an **entrenchment** | S | Old spelling, not a real mistake |
 | adventure went down to the wall street office | adventure went down to the wall street office | Correct | |
 
-**Pattern:** most mistakes are names, old spellings and unusual grammar. Whisper writes what is *likely*, which sounds right but can be wrong. For lecturers this means: check names and technical terms before using the text.
+**Pattern:** most mistakes are names, old spellings and unusual grammar. Whisper writes what is *likely*, which sounds right but can be wrong. For following the passage this matters little: it has no names, and a few wrong words do not change the result.
 
 ## 15 User testing (item 5)
 [fill] Use the kit in `USER_TESTING.md`. Show all five rows of scores, then the problems.
@@ -115,8 +117,8 @@ Real output, clean speech.
 |---|---|---|
 | **Strengths** | 2.79% WER on clean speech. Words follow in under a second. Runs locally, sound is never saved | [fill] |
 | **Weaknesses** | Names and unusual words. Pale words change 15% of the time. Differences between speakers | [fill] |
-| **Limits** | English only, one person at a time, 10 minutes, needs an NVIDIA GPU. The first start can take half a minute | [fill] |
-| **Improvements** | Let users give a list of names and terms. Test Indonesian accents and adjust. Show which words are uncertain | [fill] |
+| **Limits** | English only, one person at a time, one fixed passage, needs an NVIDIA GPU. The first start can take half a minute | [fill] |
+| **Improvements** | Test Indonesian accents and adjust. Say which sentence was skipped | [fill] |
 
 For each user problem, write: what they said → what we measured → what it means.
 
@@ -125,14 +127,14 @@ For each user problem, write: what they said → what we measured → what it me
 
 | Tool | Purpose | Used for | How we checked it |
 |---|---|---|---|
-| Claude Code | Programming | Live transcript: streaming, VAD, Whisper, web page | [fill, for example: tested with our own voices on date] |
+| Claude Code | Programming | Following the reading: streaming, VAD, Whisper, comparing with the passage | [fill, for example: tested with our own voices on date] |
 | Claude Code | Experiments | Evaluation code, running it, first analysis | [fill, for example: counted S/D/I by hand for some clips] |
 | Claude Code | Writing | First draft of these slides | [fill] |
 
 AI mistakes worth telling: its first streaming version got slower during long sentences, and its first delay measure counted correct words as late. Both showed up in testing and were fixed.
 
 ## 18 Conclusion (item 10)
-> On clean English speech, yes: the live transcript had a WER of 2.79% and an update delay of 0.69 s (median) on one laptop, with no outside service. Live transcription was nearly as accurate as giving Whisper the whole clip. Names and unusual words are the main weakness. How much noise, fast speech and accents hurt: [fill]. Whether it helps lecturers: [fill after the user test].
+> On clean English speech, yes: the speech recognition had a WER of 2.79% and an update delay of 0.69 s (median) on one laptop, with no outside service. Live transcription was nearly as accurate as giving Whisper the whole clip. Names and unusual words are the main weakness. How much noise, fast speech and accents hurt: [fill]. Whether it tells reading from other speech with real people, and helps lecturers: [fill after the user test].
 
 ## Commands
 

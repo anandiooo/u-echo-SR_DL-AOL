@@ -115,7 +115,6 @@ export default {
         'wave-lg',
         'wave-wide',
         'progress',
-        'transcript',
       ]),
       minHeight: tokens('size', ['textarea']),
       minWidth: tokens('size', ['table', 'table-wide']),

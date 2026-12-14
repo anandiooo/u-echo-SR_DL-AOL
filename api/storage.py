@@ -75,7 +75,7 @@ def save_rating(job_id: str, rating: int) -> None:
 
 
 def save_transcript(summary: dict) -> None:
-    """Add one live transcript to the log: how long and how fast, never the words."""
+    """Add one listened-to recording to the log: how long and how fast, never the words."""
     row = {"timestamp": datetime.now(UTC).isoformat(timespec="seconds"), **summary}
     with _lock:
         new = not TRANSCRIPTS_CSV.exists()

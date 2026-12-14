@@ -36,7 +36,7 @@ export interface Job {
   error?: { code: string; message: string; action: string } | null;
 }
 
-/** How one live transcript went, measured by the server. */
+/** How the speech recognition went during one recording, measured by the server. */
 export interface TranscriptSummary {
   model: string;
   audio_s: number;

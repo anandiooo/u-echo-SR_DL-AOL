@@ -47,6 +47,14 @@ export function useRecorder(maxSeconds: number, onDone: (audio: Blob) => void) {
 
   const start = useCallback(async () => {
     if (active.current || starting.current) return;
+    // Browsers hide the microphone on plain HTTP, so no permission setting can help there.
+    if (!window.isSecureContext) {
+      throw new AppError(
+        'mic_blocked',
+        'Recording needs a secure (https) address. Open echo over https, or upload a recording instead.',
+        'Choose a file',
+      );
+    }
     starting.current = true;
     let stream: MediaStream | undefined;
     try {

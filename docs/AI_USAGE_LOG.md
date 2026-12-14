@@ -52,3 +52,4 @@ Course requirement (10% of the grade in both courses). Add a row every time an A
 | 2026-12-13 | Anandhio | Claude Code | Rewrote "What is echo?" as a short, plain explanation of the four models with diagrams; moved the experiment data for the report to `docs/experiments.json` | [fill] |
 | 2026-12-14 | Anandhio | Claude Code | Put our new problem statement (manual voice-over takes too much time) into "What is echo?", the product brief and the README, translated to English | [fill] |
 | 2026-12-14 | Anandhio | Claude Code | Added an `npm start` script to `web/` that does the same as `npm run dev` | [fill] |
+| 2026-12-14 | Anandhio | Claude Code | Fixed the microphone on phones over the local network: HTTPS dev server with an API proxy (`npm run dev:lan`) and a clear message when the page is not secure | [fill] |

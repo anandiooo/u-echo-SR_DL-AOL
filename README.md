@@ -65,6 +65,15 @@ npm run dev
 
 Open http://localhost:5173 and allow the microphone. The API has interactive docs at http://localhost:8000/docs. Edits to `web/` reload the page; edits to `api/` restart the server. Use this while building the app.
 
+**On your phone (same Wi-Fi).** Browsers block the microphone on plain `http://` addresses other than localhost. Keep the API running and use the HTTPS dev server instead:
+
+```powershell
+cd web
+npm run dev:lan
+```
+
+Open the `https://<laptop-ip>:5174` "Network" address it prints and accept the certificate warning once (the certificate is self-signed). API calls go through the same address. Anyone on the network can use the app while it runs, without a login. If the page does not load, allow Node.js through Windows Firewall, or use Option C.
+
 **Option B — nginx (one URL, production build)**
 
 Use this for demos and the report: one port, no CORS, the same thing a real server would serve. It runs the built files, so after changing `web/` you must build again.

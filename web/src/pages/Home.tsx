@@ -47,6 +47,13 @@ export default function Home() {
               Learn more
             </TextLink>
           </p>
+          <p className="animate-rise-2 max-w-intro text-secondary">
+            Don’t want to type? Explain your topic out loud, and the{' '}
+            <TextLink to="/transcribe" inline>
+              live transcript
+            </TextLink>{' '}
+            writes it down while you talk.
+          </p>
           <div className="animate-rise-3 flex flex-wrap justify-center gap-8">
             {facts.map((fact) => (
               <Chip key={fact}>{fact}</Chip>

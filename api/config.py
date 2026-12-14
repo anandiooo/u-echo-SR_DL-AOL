@@ -24,4 +24,6 @@ MIN_SPEECH_RMS = 0.005
 MAX_TEXT_CHARS = 500
 
 QUEUE_LIMIT = 5  # jobs waiting, not counting the running one
+MAX_LIVE_S = 10 * 60  # a live transcript holds the GPU, so it cannot go on forever
+MAX_LIVE_CHUNK_BYTES = 256 * 1024  # the browser sends about 10 KB at a time
 TTL_S = 30 * 60  # how long voices and results stay available

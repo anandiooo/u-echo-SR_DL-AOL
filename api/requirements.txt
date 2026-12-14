@@ -14,3 +14,4 @@ faster-qwen3-tts==0.5.4  # the default model, see models/qwen3tts/
 librosa>=0.10
 kokoro>=0.9  # text-to-speech, see models/common.py
 speechbrain>=1.0
+silero-vad==6.3  # finds speech for the live transcript, see models/asr.py

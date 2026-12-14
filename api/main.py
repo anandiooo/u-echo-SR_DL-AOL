@@ -5,7 +5,7 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, File, Request, UploadFile
+from fastapi import FastAPI, File, Request, UploadFile, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -14,6 +14,7 @@ from pydantic import BaseModel
 import audio
 import config
 import errors
+import live
 import storage
 from jobs import JobQueue
 from models import registry
@@ -130,6 +131,11 @@ async def get_audio(
         media_type="audio/wav",
         filename=job.filename if download else None,
     )
+
+
+@app.websocket("/transcribe")
+async def transcribe(ws: WebSocket) -> None:
+    await live.transcribe(ws, queue.gpu)
 
 
 @app.get("/models")

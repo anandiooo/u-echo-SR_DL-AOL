@@ -35,3 +35,28 @@ export interface Job {
   } | null;
   error?: { code: string; message: string; action: string } | null;
 }
+
+/** How one live transcript went, measured by the server. */
+export interface TranscriptSummary {
+  model: string;
+  audio_s: number;
+  words: number;
+  updates: number;
+  latency_median_s: number | null;
+  latency_p95_s: number | null;
+  rtf: number | null;
+}
+
+export type TranscriptMessage =
+  | { type: 'ready' }
+  | {
+      type: 'partial' | 'final';
+      /** Settled words of the current sentence. All of them when final. */
+      stable: string;
+      /** Newer words, which may still change. */
+      tentative: string;
+      /** How long the oldest new sound waited. null when nothing new was heard. */
+      latency_s: number | null;
+    }
+  | ({ type: 'done' } & TranscriptSummary)
+  | { type: 'error'; error: { code: string; message: string; action: string } };

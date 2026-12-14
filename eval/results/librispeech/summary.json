@@ -1,0 +1,123 @@
+{
+  "clean": {
+    "condition": "Baseline: clean speech",
+    "model": "openai/whisper-small.en",
+    "clips": 40,
+    "speakers": 40,
+    "audio_min": 7.1,
+    "S": 21,
+    "D": 3,
+    "I": 5,
+    "words": 1039,
+    "wer_percent": 2.79,
+    "wer_95_interval": [
+      1.45,
+      4.39
+    ],
+    "cer_percent": 0.96,
+    "rtf": 0.362,
+    "update_delay_s": {
+      "median": 0.686,
+      "p95": 0.885
+    },
+    "word_delay_s": {
+      "median": 0.366,
+      "p95": 2.461
+    },
+    "words_timed": 873,
+    "stable_words_changed_percent": 0.6,
+    "tentative_words_changed_percent": 15.3,
+    "measured": {
+      "on": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "date": "2026-12-14"
+    }
+  },
+  "clean-whole": {
+    "condition": "Whole clip at once, not live",
+    "model": "openai/whisper-small.en",
+    "clips": 40,
+    "speakers": 40,
+    "audio_min": 7.1,
+    "S": 20,
+    "D": 3,
+    "I": 3,
+    "words": 1039,
+    "wer_percent": 2.5,
+    "wer_95_interval": [
+      1.3,
+      3.95
+    ],
+    "cer_percent": 0.85,
+    "rtf": 0.059,
+    "measured": {
+      "on": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "date": "2026-12-14"
+    }
+  },
+  "clean-base": {
+    "condition": "Smaller model, Whisper base.en",
+    "model": "openai/whisper-base.en",
+    "clips": 40,
+    "speakers": 40,
+    "audio_min": 7.1,
+    "S": 31,
+    "D": 4,
+    "I": 6,
+    "words": 1039,
+    "wer_percent": 3.95,
+    "wer_95_interval": [
+      2.21,
+      6.18
+    ],
+    "cer_percent": 1.2,
+    "rtf": 0.227,
+    "update_delay_s": {
+      "median": 0.613,
+      "p95": 0.757
+    },
+    "word_delay_s": {
+      "median": 0.309,
+      "p95": 2.002
+    },
+    "words_timed": 860,
+    "stable_words_changed_percent": 0.7,
+    "tentative_words_changed_percent": 16.2,
+    "measured": {
+      "on": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "date": "2026-12-14"
+    }
+  },
+  "noise10": {
+    "condition": "People talking, SNR 10 dB",
+    "model": "openai/whisper-small.en",
+    "clips": 40,
+    "speakers": 40,
+    "audio_min": 7.1,
+    "S": 57,
+    "D": 6,
+    "I": 11,
+    "words": 1039,
+    "wer_percent": 7.12,
+    "wer_95_interval": [
+      4.94,
+      9.51
+    ],
+    "cer_percent": 3.34,
+    "rtf": 0.367,
+    "update_delay_s": {
+      "median": 0.661,
+      "p95": 0.791
+    },
+    "word_delay_s": {
+      "median": 0.394,
+      "p95": 2.425
+    },
+    "words_timed": 843,
+    "stable_words_changed_percent": 0.7,
+    "tentative_words_changed_percent": 24.4,
+    "measured": {
+      "on": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "date": "2026-12-14"
+    }
+  }
+}

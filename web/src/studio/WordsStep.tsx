@@ -70,7 +70,13 @@ export function WordsStep() {
 
   return (
     <Morph watch={error?.code ?? ''} className="flex flex-col gap-32">
-      <p className="text-secondary">Type anything in English. It’ll be read in your voice.</p>
+      <p className="text-secondary">
+        Type anything in English, or{' '}
+        <TextLink to="/transcribe" inline>
+          say it out loud
+        </TextLink>
+        . It’ll be read in your voice.
+      </p>
       <div className="flex flex-col gap-12">
         <div className="flex flex-wrap items-center gap-8">
           <span className="type-body-sm text-secondary">Try:</span>

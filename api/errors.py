@@ -94,5 +94,11 @@ def generation_failed() -> ApiError:
     )
 
 
+def transcription_failed() -> ApiError:
+    return ApiError(
+        500, "transcription_failed", "Something broke while listening to you.", "Try again"
+    )
+
+
 def bad_request() -> ApiError:
     return ApiError(422, "bad_request", "That request wasn’t valid.", "Try again")

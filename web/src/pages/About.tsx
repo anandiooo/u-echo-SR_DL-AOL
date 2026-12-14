@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import generator from '../../../docs/diagrams/echo-generator.svg?raw';
+import liveTranscript from '../../../docs/diagrams/live-transcript.svg?raw';
 import pipelineEarly from '../../../docs/diagrams/echo-pipeline-early.svg?raw';
 import pipeline from '../../../docs/diagrams/echo-pipeline.svg?raw';
 import system from '../../../docs/diagrams/system.svg?raw';
@@ -25,6 +26,12 @@ const steps = [
   ['We listen to your recording', 'Your voice becomes a short list of numbers.'],
   ['Our model puts them together', 'It draws the sound of those words in your voice.'],
   ['The drawing becomes audio', 'You can play it, download it and rate it.'],
+];
+
+const hearing = [
+  ['You talk', 'Your browser sends the sound in small pieces, ten times a second.'],
+  ['Words appear', 'Whisper, a ready-made model on our own computer, writes down what it has heard so far.'],
+  ['The text settles', 'It listens again as you go on. Pale words may still change, settled ones rarely do.'],
 ];
 
 const rows = (cells: ReactNode[][]) => cells.map((c) => ({ cells: c }));
@@ -54,7 +61,7 @@ export default function About() {
         </h1>
         <p className="type-body-lg max-w-intro text-secondary">
           <Brand /> copies your voice. Record up to a minute, type a sentence, and hear it back in
-          your own voice.
+          your own voice. Or say your text out loud, and it is written down while you talk.
         </p>
         <TextLink to="/#try">Try it →</TextLink>
       </header>
@@ -75,9 +82,27 @@ export default function About() {
             </p>
           </Card>
           <Card title="What Bu Rina needs">
-            <p>Just type the narration, and have it read out in her own voice.</p>
+            <p>
+              Explain the topic out loud once, correct the text, and have it read out in her own
+              voice. Later changes only need typing.
+            </p>
           </Card>
         </div>
+      </Section>
+
+      <Section
+        title="How it writes down what you say"
+        intro="The live transcript does not wait until you finish. No outside speech service hears you, and your speech is never saved."
+      >
+        <ol className="grid gap-24 desktop:grid-cols-3">
+          {hearing.map(([title, body], i) => (
+            <li key={title} className="flex">
+              <Card className="w-full" overline={`Step ${i + 1}`} title={title} body={body} />
+            </li>
+          ))}
+        </ol>
+        {/* HEARING_SCORES */}
+        <TextLink to="/transcribe">Try the live transcript →</TextLink>
       </Section>
 
       <Section
@@ -155,6 +180,9 @@ export default function About() {
             It is the same for every model. Jobs wait in a queue, because the GPU makes one sentence
             at a time.
           </p>
+        </Disclosure>
+        <Disclosure title="From your speech to text" note="Every step of the live transcript">
+          <Diagram svg={liveTranscript} label="How the live transcript works" />
         </Disclosure>
         <Disclosure title="From text to your voice" note="Every step, for each pair of models">
           <h3 className="type-heading-3">echo-v0 and echo-v1</h3>

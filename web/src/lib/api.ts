@@ -3,6 +3,13 @@ import type { Enrollment, Job, ModelInfo, NoiseLevel, Rating } from './types';
 
 const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 
+/** VITE_API_URL is a full address in development and just /api behind nginx. */
+export function socketUrl(path: string) {
+  const url = new URL(BASE + path, window.location.href);
+  url.protocol = url.protocol.replace('http', 'ws');
+  return url.href;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {

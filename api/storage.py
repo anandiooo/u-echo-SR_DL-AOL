@@ -5,6 +5,7 @@ import logging
 import sqlite3
 import threading
 from contextlib import closing
+from datetime import UTC, datetime
 from pathlib import Path
 
 from config import DATA_DIR, TMP_DIR
@@ -13,6 +14,7 @@ log = logging.getLogger("echo")
 
 DB = DATA_DIR / "jobs.sqlite3"
 CSV = DATA_DIR / "jobs.csv"
+TRANSCRIPTS_CSV = DATA_DIR / "transcripts.csv"
 COLUMNS = [
     "timestamp",
     "model",
@@ -70,6 +72,21 @@ def save_rating(job_id: str, rating: int) -> None:
         with db:
             db.execute("UPDATE jobs SET rating = ? WHERE id = ?", (rating, job_id))
         _export(db)
+
+
+def save_transcript(summary: dict) -> None:
+    """Add one live transcript to the log: how long and how fast, never the words."""
+    row = {"timestamp": datetime.now(UTC).isoformat(timespec="seconds"), **summary}
+    with _lock:
+        new = not TRANSCRIPTS_CSV.exists()
+        try:
+            with TRANSCRIPTS_CSV.open("a", newline="", encoding="utf-8") as f:
+                writer = csv.DictWriter(f, row)
+                if new:
+                    writer.writeheader()
+                writer.writerow(row)
+        except PermissionError:
+            log.warning("%s is open in another program, lost one row", TRANSCRIPTS_CSV)
 
 
 def _export(db: sqlite3.Connection) -> None:

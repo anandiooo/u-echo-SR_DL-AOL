@@ -86,7 +86,7 @@ export default {
       },
       borderRadius: { icon: 'var(--space-4)' },
       borderWidth: { strong: '1.5px', ring: '6px' },
-      opacity: { locked: '0.55', faded: '0.35' },
+      opacity: { locked: '0.55', faded: '0.35', tentative: '0.6' },
       width: tokens('size', [
         'dot',
         'icon-inline',
@@ -115,6 +115,7 @@ export default {
         'wave-lg',
         'wave-wide',
         'progress',
+        'transcript',
       ]),
       minHeight: tokens('size', ['textarea']),
       minWidth: tokens('size', ['table', 'table-wide']),
